@@ -23,11 +23,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795533070,
-        "narHash": "sha256-jAiZK1p7SPOwGukb9wDarPiADhSAB9aAhb9SxOMzWVg=",
+        "lastModified": 1795959952,
+        "narHash": "sha256-HyWjWtVof3bTh8OsJNSXBG0MIDagbynn3YzD9ppe6Sc=",
         "owner": "ipeglin",
         "repo": "artcraft-nix",
-        "rev": "adaff4e5a3bce94a2b3481bc9aeb30f1053a6d61",
+        "rev": "5b440a08309e31461b7b6734e0434add65e229c4",
         "type": "github"
       },
       "original": {
@@ -148,11 +148,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1795953916,
-        "narHash": "sha256-6Eooem8yKceY7SDZRjdfS2TSANmRObfBv549F5eMCnM=",
+        "lastModified": 1795982266,
+        "narHash": "sha256-sk9MIB3cgpVih+Pj6K2ipWOLRliZpcFeZ2nq/p8mYNM=",
         "owner": "4evy",
         "repo": "nixcord",
-        "rev": "d12027edccc8be14456e4b0214885f54689f40e2",
+        "rev": "e1d94ed4466138631f6b8b9615d57184b32d110f",
         "type": "github"
       },
       "original": {
@@ -293,11 +293,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795043840,
-        "narHash": "sha256-xOaDTlUys2BZk0P0stG4a6DxW94iA5gJdFCTPAuKzgk=",
+        "lastModified": 1795991466,
+        "narHash": "sha256-FUOzBXkIazfCeEVoaq8HwlJu7R3ZF3KSH/97sRR5WXw=",
         "owner": "0xc000022070",
         "repo": "zen-browser-flake",
-        "rev": "1a7722e7e35d960a17d2f5dd085631f032a77336",
+        "rev": "54a98d626fb68287179643074839db22c169bae7",
         "type": "github"
       },
       "original": {
