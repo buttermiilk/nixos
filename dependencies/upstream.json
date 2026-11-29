@@ -21,10 +21,10 @@
     "hash": "sha256-gfN571grBShJe3Fc6Ka/Tg77Vo686EMKeuhCi7ruj4s="
   },
   "bootvine": {
-    "version": "0.1.5",
+    "version": "0.1.6",
     "url": "https://codeberg.org/wvhulle/bootvine.git",
-    "rev": "0e7acf85f85084b30c681658a4b8fc1c3a90b0a3",
-    "hash": "sha256-YZhRJqsSuwA/Xh5RSELzVh1j7q9d+gwCc4iQs6cd4J0="
+    "rev": "cd39b36f929b59b7b3d671657a1518d96f8ee79b",
+    "hash": "sha256-DodUcSjmtIKAj+1tfGcEhhMfPlOJvkBO2B9RXyg6BrQ="
   },
   "larpercord": {
     "version": "0.7.0",
