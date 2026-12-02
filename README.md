@@ -31,8 +31,8 @@ There are some stuff you probably want a first run of. I asked a model and it sp
 
 ```sh
 # prepare
-git clone https://github.com/buttermiilk/nixos ~/nix-config
-cd ~/nix-config
+git clone https://github.com/buttermiilk/nixos ~/nixConfig
+cd ~/nixConfig
 umask 077
 install -m600 /run/media/nixos/<BACKUP_LABEL>/<AGE_KEY>.txt /tmp/keys.txt
 nix --extra-experimental-features "nix-command flakes" shell nixpkgs#age nixpkgs#sops
@@ -54,18 +54,28 @@ sudo nix --extra-experimental-features "nix-command flakes" \
   --secrets-file "$PWD/secrets/secrets.yaml" --snapshot latest
 
 # keep the repo and user key, reboot
-sudo cp -a ~/nix-config /mnt/home/rin/nix-config
+sudo cp -a ~/nixConfig /mnt/home/rin/nixConfig
 sudo install -Dm600 /tmp/keys.txt /mnt/home/rin/.config/sops/age/keys.txt
-sudo nixos-enter --root /mnt -c 'chown -R rin:users /home/rin/nix-config /home/rin/.config'
+sudo nixos-enter --root /mnt -c 'chown -R rin:users /home/rin/nixConfig /home/rin/.config'
 sudo reboot
 ```
 
 The block above assumes you know for sure what's supposed to happen.
 
+In case your internet provider happens to block something in this flake from installing properly (like for the case of Vietnam with Steam), you could temporarily drop `cloudflare-warp` in before doing any of that:
+```sh
+export NIXPKGS_ALLOW_UNFREE=1
+WARP=$(nix --extra-experimental-features "nix-command flakes" build --impure --print-out-paths nixpkgs#cloudflare-warp)
+sudo systemd-run --unit=warp-svc \
+  --property=StateDirectory=cloudflare-warp \
+  "$WARP/bin/warp-svc"
+sudo "$WARP/bin/warp-cli" connect
+```
+
 ## First boot
 Commit what the install produced first.
 ```sh
-cd ~/nix-config
+cd ~/nixConfig
 git add flake.lock hosts/sh1m3ji/hardware-configuration.nix .sops.yaml secrets/*.yaml
 git commit -m "Record installed hardware"
 git push
@@ -181,14 +191,14 @@ flatpak update --user
 - Apps, shell, and Home Manager settings: `home/rin/modules/`
 - Toolchains and language servers: `home/rin/modules/development.nix`
 - Zed and CLion: `home/rin/modules/editors.nix`
-- Codex configuration and local trust generation: `home/rin/modules/codex.nix`
-- osu!, Tosu, Bongo Cat, and game launchers: `home/rin/modules/gaming.nix`
-- Boot, hardware choices, networking, users, locale and Nix settings: `hosts/sh1m3ji/default.nix`
+- Codex configuration and profiles: `home/rin/modules/codex.nix`
+- osu!, Tosu, Bongo Cat, Sober, and game launchers: `home/rin/modules/gaming.nix`
+- Rclone and Cloudflare R2 (`aws-r2`): `home/rin/modules/rclone.nix`
+- Boot, hardware choices, nix-ld compatibility, networking, users, locale, and Nix settings: `hosts/sh1m3ji/default.nix`
 - External module wiring and Intel/laptop/SSD selection: `hosts/sh1m3ji/integrations.nix`
 - X/i3 session, input method, portals and desktop services: `hosts/sh1m3ji/desktop.nix`
 - TLP, thermald and GameMode policy: `hosts/sh1m3ji/power.nix`
 - CPU power-limit enforcement and mode switching: `hosts/sh1m3ji/power-limit.nix`
-- Libraries for downloaded Linux binaries: `hosts/sh1m3ji/compatibility.nix`
 - Audio and USB audio switching: `hosts/sh1m3ji/audio.nix`
 - System fonts and font rendering: `hosts/sh1m3ji/fonts.nix`
 - SOPS secret declarations: `hosts/sh1m3ji/secrets.nix`

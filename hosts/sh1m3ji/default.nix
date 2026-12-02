@@ -7,8 +7,6 @@
 {
   imports = [
     ./audio.nix
-    ./boot.nix
-    ./compatibility.nix
     ./desktop.nix
     ./fonts.nix
     ./secrets.nix
@@ -18,9 +16,13 @@
     ./power.nix
   ];
 
-  boot.loader.systemd-boot.enable = true;
+  boot.loader.systemd-boot = {
+    enable = true;
+    configurationLimit = 5;
+    bootCounting.enable = true;
+  };
   boot.loader.efi.canTouchEfiVariables = true;
-  boot.loader.systemd-boot.configurationLimit = 5;
+  services.bootvine.enable = true;
 
   boot.initrd.systemd.emergencyAccess = true;
 
@@ -56,7 +58,37 @@
     KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="19f5", ATTRS{idProduct}=="6120|6f10", MODE="0660", GROUP="users", TAG+="uaccess"
   '';
 
+  programs.fuse.enable = true;
   programs.zsh.enable = true;
+
+  # Runtime libraries for downloaded Linux binaries. NixOS already provides
+  # the nix-ld base libraries, including curl and systemd.
+  programs.nix-ld = {
+    enable = true;
+    libraries = with pkgs; [
+      alsa-lib
+      at-spi2-core
+      cairo
+      cups
+      dbus
+      expat
+      glib
+      gtk3
+      libgbm
+      libx11
+      libxcb
+      libxcomposite
+      libxdamage
+      libxext
+      libxfixes
+      libxkbcommon
+      libxrandr
+      nspr
+      nss
+      pango
+      vulkan-loader
+    ];
+  };
 
   users.mutableUsers = false;
   users.users.rin = {
@@ -95,7 +127,8 @@
     dates = "weekly";
     options = "--delete-older-than 14d";
   };
+  nix.buildLogRetention = "14d";
   nix.optimise.automatic = true;
 
-  system.stateVersion = "26.05";
+  system.stateVersion = "26.11";
 }

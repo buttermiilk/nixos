@@ -2,8 +2,6 @@
   "applications": [
     "antigravity",
     "artcraft",
-    "claude-code-nix",
-    "codex-nix",
     "nixcord",
     "pulsar-mouse-linux",
     "zen-browser"
@@ -20,10 +18,6 @@
       "repo": "chojs23/concord",
       "asset": "concord-x86_64-unknown-linux-gnu.tar.xz"
     },
-    "larpercord": {
-      "repo": "RshaCuDeVidro/larperCord",
-      "asset": "larpercord-linux-x86_64"
-    },
     "tosu": {
       "repo": "tosuapp/tosu",
       "asset": "tosu-linux-v{version}.zip"
@@ -39,10 +33,6 @@
   },
   "upstream": [
     "monitask",
-    "blender-mcp",
-    "bootvine"
-  ],
-  "ci-built-mirrors": [
-    "bootvine"
+    "blender-mcp"
   ]
 }

@@ -3,7 +3,6 @@
 {
   imports = [
     ./modules/applications.nix
-    ./modules/awscli.nix
     ./modules/backup.nix
     ./modules/browser.nix
     ./modules/desktop.nix
@@ -15,10 +14,9 @@
     ./modules/obs.nix
     ./modules/rclone.nix
     ./modules/shell.nix
-    ./modules/sober.nix
   ];
 
   home.username = "rin";
   home.homeDirectory = "/home/rin";
-  home.stateVersion = "26.05";
+  home.stateVersion = "26.11";
 }

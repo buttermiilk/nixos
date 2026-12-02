@@ -14,8 +14,6 @@
   maintenance = pkgs.mkShellNoCC {
     packages = with pkgs; [
       nix-prefetch-git
-      awscli2
-      patchelf
       dpkg
       git
       python3

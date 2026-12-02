@@ -35,8 +35,7 @@ class PowerModes(unittest.TestCase):
         self.native = self.values()
         self.power = self.root / "power-limit"
         self.power.write_text(POWER_SOURCE.replace("/run/power-limit", str(self.state))
-                             .replace("/sys/class/powercap", str(self.root / "powercap"))
-                             .replace("/run/booted-system", str(self.root / "booted")))
+                             .replace("/sys/class/powercap", str(self.root / "powercap")))
         self.desktop = self.root / "desktop.sh"
         self.desktop.write_text(DESKTOP_SOURCE.replace("/run/power-limit", str(self.state))
                                 .replace("/run/current-system/sw/bin/power-limit", str(self.power))
@@ -101,16 +100,6 @@ if command == "brightnessctl":
         self.run_power("normal")
         self.assertEqual(self.values(), [20000000, 30000000, 30000000, 30000000])
         self.assertEqual((self.root / "profile").read_text(), "balanced")
-
-    def test_migration_requires_fresh_boot(self):
-        old = self.root / "booted/sw/bin/apply-package-power-cap"
-        old.parent.mkdir(parents=True)
-        old.touch()
-        old.chmod(0o755)
-        self.run_power("capture")
-        self.assertFalse((self.state / "baseline/ready").exists())
-        self.run_power("performance", success=False)
-        self.assertEqual(self.values(), self.native)
 
     def test_bad_baseline_cannot_partially_restore_limits(self):
         self.run_power("capture")

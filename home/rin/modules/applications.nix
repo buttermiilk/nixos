@@ -38,7 +38,6 @@ in
     ghidra
     monitask
     concordDesktop
-    larpercord
     mpv
     pulsar-mouse-linux
   ];

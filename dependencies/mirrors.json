@@ -13,14 +13,5 @@
     "version": "1",
     "url": "https://nixos.mewo.eu.org/neuro-sama-cursor-r1.tar.xz",
     "hash": "sha256-/rzK5eus3QE8AeV1jXzlMkEjS57K+cjybtKH7zfkQeQ="
-  },
-  "bootvine": {
-    "version": "0.1.6",
-    "rev": "cd39b36f929b59b7b3d671657a1518d96f8ee79b",
-    "buildId": "ccff0adbeffbe9d312ea47f2808c4c381b578801276695e14c90c66288933877",
-    "url": "https://nixos.mewo.eu.org/bootvine/bootvine-0.1.6-ccff0adbeffbe9d3-x86_64-linux.tar.xz",
-    "hash": "sha256-SeN/1JXXOTep1zLib34cXd/cP5DWWPm9LvG9DosrSOE=",
-    "sourceUrl": "https://nixos.mewo.eu.org/bootvine/bootvine-0.1.6-ccff0adbeffbe9d3-x86_64-linux-source.tar.xz",
-    "sourceHash": "sha256-/i4kNpsKyd4vF02ISrGjm4J0MZsb3kpOX/cmjqZbW0E="
   }
 }

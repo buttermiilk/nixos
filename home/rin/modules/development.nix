@@ -10,7 +10,7 @@
     bun
     flyctl
     gh
-    claude-code-cli
+    claude-code
     poppler-utils
     python3Packages.pymupdf
     qpdf

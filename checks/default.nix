@@ -6,15 +6,6 @@
 
 {
   sh1m3ji = host.config.system.build.toplevel;
-  codex-config =
-    pkgs.runCommand "codex-config-check"
-      {
-        nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.tomlkit ])) ];
-      }
-      ''
-        python ${./codex-config.py} ${../home/rin/modules/codex/sync-config.py}
-        touch "$out"
-      '';
   dependency-updater =
     pkgs.runCommand "dependency-updater-check"
       {
@@ -22,12 +13,6 @@
       }
       ''
         python ${./dependency-updater.py} ${../dependencies/update.py}
-        touch "$out"
-      '';
-  bootvine-publisher =
-    pkgs.runCommand "bootvine-publisher-check" { nativeBuildInputs = [ pkgs.python3 ]; }
-      ''
-        python ${./bootvine-publisher.py} ${../dependencies/publish-bootvine.py}
         touch "$out"
       '';
   backup-manifest = import ./backup-manifest.nix {

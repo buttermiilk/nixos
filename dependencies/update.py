@@ -17,8 +17,6 @@ MONITASK_REPOSITORY = "https://deskcap.blob.core.windows.net/deployment/Linux/de
 MONITASK_INDEX = MONITASK_REPOSITORY + "dists/bionic/main/binary-amd64/Packages"
 BLENDER_REPOSITORY = "https://projects.blender.org/lab/blender_mcp.git"
 BLENDER_RELEASE = "https://projects.blender.org/api/v1/repos/lab/blender_mcp/releases/latest"
-BOOTVINE_REPOSITORY = "https://codeberg.org/wvhulle/bootvine.git"
-BOOTVINE_RELEASE = "https://codeberg.org/api/v1/repos/wvhulle/bootvine/releases/latest"
 
 
 def run(*args):
@@ -137,37 +135,11 @@ def update_blender(previous):
             "rev": revision, "hash": fetched["hash"]}
 
 
-def update_bootvine(previous):
-    request = Request(BOOTVINE_RELEASE, headers={"User-Agent": "nixConfig-dependency-updater"})
-    with urlopen(request, timeout=60) as response:
-        release = json.load(response)
-    tag = release["tag_name"]
-    match = re.fullmatch(r"v([0-9]+\.[0-9]+\.[0-9]+)", tag)
-    if not match or release.get("draft") or release.get("prerelease"):
-        raise ValueError("Expected a stable Bootvine release")
-    refs = subprocess.check_output(
-        ["git", "ls-remote", "--tags", BOOTVINE_REPOSITORY,
-         f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}"], text=True,
-    )
-    revision = resolve_tag_revision(refs, tag)
-    if previous.get("version") == match[1] and previous.get("rev") == revision:
-        return previous
-    fetched = json.loads(subprocess.check_output(
-        ["nix-prefetch-git", "--quiet", "--url", BOOTVINE_REPOSITORY, "--rev", revision],
-        text=True,
-    ))
-    if fetched["rev"] != revision:
-        raise ValueError("Prefetched Bootvine revision differs from the release tag")
-    return {"version": match[1], "url": BOOTVINE_REPOSITORY,
-            "rev": revision, "hash": fetched["hash"]}
-
-
 def update_upstream(names, github=None):
     path = ROOT / "dependencies/upstream.json"
     sources = json.loads(path.read_text())
     updated = dict(sources)
-    handlers = {"monitask": update_monitask, "blender-mcp": update_blender,
-                "bootvine": update_bootvine}
+    handlers = {"monitask": update_monitask, "blender-mcp": update_blender}
     github = github or {}
     for name in names:
         if name in github:

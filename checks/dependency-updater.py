@@ -54,7 +54,7 @@ class DependencyUpdaterTest(unittest.TestCase):
             with self.subTest(all_inputs=all_inputs), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 (root / "dependencies").mkdir()
-                policy = {"applications": ["codex-nix"], "infrastructure": ["nixpkgs"],
+                policy = {"applications": ["zen-browser"], "infrastructure": ["nixpkgs"],
                           "upstream": ["blender-mcp"],
                           "github": {"tosu": {"repo": "tosuapp/tosu", "asset": "tosu-linux-v{version}.zip"}}}
                 (root / "dependencies/update-policy.json").write_text(json.dumps(policy))
@@ -65,7 +65,7 @@ class DependencyUpdaterTest(unittest.TestCase):
                      patch.object(updater, "update_upstream") as update_upstream, \
                      patch.object(sys, "argv", argv), patch.dict(updater.os.environ, {}, clear=True):
                     updater.main()
-                expected_inputs = ("codex-nix", "nixpkgs") if all_inputs else ("codex-nix",)
+                expected_inputs = ("zen-browser", "nixpkgs") if all_inputs else ("zen-browser",)
                 self.assertEqual(calls, [("nix", "flake", "update", *expected_inputs)])
                 update_upstream.assert_called_once_with(["blender-mcp", "tosu"], github=policy["github"])
 
@@ -88,7 +88,7 @@ class DependencyUpdaterTest(unittest.TestCase):
             root = Path(directory)
             (root / "dependencies").mkdir()
             (root / "dependencies/update-policy.json").write_text(json.dumps(
-                {"applications": ["codex-nix"]}))
+                {"applications": ["zen-browser"]}))
             path = root / "dependencies/mirrors.json"
             frozen = {"version": "fixed", "url": "https://nixos.mewo.eu.org/bongo.tar.xz",
                       "hash": "sha256-example"}
@@ -134,26 +134,6 @@ class DependencyUpdaterTest(unittest.TestCase):
              patch.object(updater.subprocess, "check_output",
                           return_value=f"{'b' * 40}\trefs/tags/v1.0.3\n") as command:
             self.assertEqual(updater.update_blender(previous), previous)
-        self.assertEqual(command.call_count, 1)
-
-    def test_bootvine_pins_stable_release_source_without_building(self):
-        response = io.BytesIO(json.dumps({"tag_name": "v0.1.3"}).encode())
-        refs = f"{'a' * 40}\trefs/tags/v0.1.3\n{'b' * 40}\trefs/tags/v0.1.3^{{}}\n"
-        fetched = json.dumps({"rev": "b" * 40, "hash": "sha256-example"})
-        with patch.object(updater, "urlopen", return_value=response), \
-             patch.object(updater.subprocess, "check_output", side_effect=[refs, fetched]) as command:
-            result = updater.update_bootvine({})
-        self.assertEqual(result["rev"], "b" * 40)
-        self.assertEqual(result["url"], updater.BOOTVINE_REPOSITORY)
-        self.assertEqual(command.call_args_list[1].args[0][0], "nix-prefetch-git")
-
-    def test_bootvine_unchanged_release_keeps_the_verified_source_hash(self):
-        response = io.BytesIO(json.dumps({"tag_name": "v0.1.3"}).encode())
-        previous = {"version": "0.1.3", "rev": "b" * 40, "hash": "sha256-example"}
-        with patch.object(updater, "urlopen", return_value=response), \
-             patch.object(updater.subprocess, "check_output",
-                          return_value=f"{'b' * 40}\trefs/tags/v0.1.3\n") as command:
-            self.assertEqual(updater.update_bootvine(previous), previous)
         self.assertEqual(command.call_count, 1)
 
     def test_upstream_failure_preserves_previous_pins(self):

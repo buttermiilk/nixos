@@ -100,10 +100,6 @@ rollback() {
 case "$action" in
   capture)
     [[ ! -f "$state_dir/baseline/ready" ]] || exit 0
-    if [[ -x /run/booted-system/sw/bin/apply-package-power-cap ]]; then
-      echo "Reboot once to capture native firmware power limits."
-      exit 0
-    fi
     mkdir -p "$state_dir/baseline"
     for file in "${limit_files[@]}"; do
       cat "$file" >"$(baseline_file "$file")"

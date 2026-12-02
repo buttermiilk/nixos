@@ -66,6 +66,16 @@ let
     };
   ecoMode = mkPowerMode "eco-mode" "eco";
   performanceMode = mkPowerMode "performance-mode" "performance";
+
+  powermenu = pkgs.writeShellApplication {
+    name = "powermenu";
+    runtimeInputs = with pkgs; [
+      i3
+      rofi
+      systemd
+    ];
+    text = lib.removePrefix "#!/usr/bin/env bash\n" (builtins.readFile ./desktop/powermenu.sh);
+  };
 in
 {
   home.packages = with pkgs; [
@@ -79,12 +89,12 @@ in
     libnotify
     brightnessctl
     pulseaudio
-    i3lock
     pavucontrol
     xclip
     inhibitClicker
     ecoMode
     performanceMode
+    powermenu
     google-chrome
   ];
 
@@ -195,6 +205,11 @@ in
     };
     settings = {
       tab_bar_style = "hidden";
+    };
+    keybindings = {
+      # Send Alt+Backspace (\e\x7f) for backward-kill-word in zsh/readline/prompts
+      # without colliding with Zellij's Ctrl+h or apps' Ctrl+w.
+      "ctrl+backspace" = "send_text all \\x1b\\x7f";
     };
   };
 }

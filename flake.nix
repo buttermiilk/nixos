@@ -2,7 +2,7 @@
   description = "sh1m3ji — rin's NixOS configuration";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
@@ -20,7 +20,7 @@
     };
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -33,16 +33,6 @@
       url = "github:0xc000022070/zen-browser-flake/beta";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
-    };
-
-    codex-nix = {
-      url = "github:sadjow/codex-cli-nix";
-      flake = false;
-    };
-
-    claude-code-nix = {
-      url = "git+https://github.com/sadjow/claude-code-nix.git?ref=main";
-      flake = false;
     };
 
     pulsar-mouse-linux = {
@@ -78,9 +68,10 @@
         ];
       };
       pkgs = sh1m3ji.pkgs;
-      manifest = import ./backup/manifest.nix;
+      manifest = import ./hosts/sh1m3ji/backup-manifest.nix;
       tools = {
         authorize-google-drive = pkgs.callPackage ./tools/authorize-google-drive.nix { };
+        create-migration-key-archive = pkgs.callPackage ./tools/create-migration-key-archive.nix { };
         restore-sh1m3ji = pkgs.callPackage ./tools/restore-sh1m3ji.nix {
           defaultSecretsFile = ./secrets/secrets.yaml;
           inherit manifest;

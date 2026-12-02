@@ -7,7 +7,7 @@
 }:
 
 let
-  manifest = import ../../../backup/manifest.nix;
+  manifest = import ../../../hosts/sh1m3ji/backup-manifest.nix;
   resticPassword = osConfig.sops.secrets."rin/restic-password".path;
   backupPaths = osConfig.sops.secrets."rin/backup-paths".path;
   backupExcludes = osConfig.sops.secrets."rin/backup-excludes".path;

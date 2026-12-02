@@ -19,16 +19,5 @@
     "version": "4.26.3",
     "url": "https://github.com/tosuapp/tosu/releases/download/v4.26.3/tosu-linux-v4.26.3.zip",
     "hash": "sha256-gfN571grBShJe3Fc6Ka/Tg77Vo686EMKeuhCi7ruj4s="
-  },
-  "bootvine": {
-    "version": "0.1.6",
-    "url": "https://codeberg.org/wvhulle/bootvine.git",
-    "rev": "cd39b36f929b59b7b3d671657a1518d96f8ee79b",
-    "hash": "sha256-DodUcSjmtIKAj+1tfGcEhhMfPlOJvkBO2B9RXyg6BrQ="
-  },
-  "larpercord": {
-    "version": "0.7.0",
-    "url": "https://github.com/RshaCuDeVidro/larperCord/releases/download/v0.7.0/larpercord-linux-x86_64",
-    "hash": "sha256-ZUjk+sRmLjMb9WEHurPC7k2piaPQsDFQmv0QnlM8xK8="
   }
 }

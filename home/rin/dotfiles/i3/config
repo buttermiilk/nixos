@@ -94,19 +94,20 @@ bindsym $mod+a focus parent
 # focus the child container
 #bindsym $mod+d focus child
 
-# Audio controls using pactl
-bindsym F5 exec --no-startup-id pactl set-sink-mute @DEFAULT_SINK@ toggle
-bindsym F6 exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ -5%
-bindsym F7 exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ +5%
+# Latitude 5421 media/function row:
+# F1 mute, F2 vol-, F3 vol+, F4 mic mute, F5 kbd backlight (EC firmware),
+# F6 brightness-, F7 brightness+, F8 external display, F10 Print Screen.
+bindsym XF86AudioMute exec --no-startup-id pactl set-sink-mute @DEFAULT_SINK@ toggle
+bindsym XF86AudioLowerVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ -5%
+bindsym XF86AudioRaiseVolume exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ +5%
+bindsym XF86AudioMicMute exec --no-startup-id pactl set-source-mute @DEFAULT_SOURCE@ toggle
 
 # Brightness controls
-bindsym F3 exec --no-startup-id brightnessctl set 10%-
-bindsym F4 exec --no-startup-id brightnessctl set +10%
+bindsym XF86MonBrightnessDown exec --no-startup-id brightnessctl set 10%-
+bindsym XF86MonBrightnessUp exec --no-startup-id brightnessctl set +10%
 
-# Microphone mute/unmute
-bindsym F8 exec --no-startup-id pactl set-source-mute @DEFAULT_SOURCE@ toggle
-
-# Screenshot (Super+Shift+S matches the Windows snipping shortcut)
+# Screenshot (Print / F10 and Super+Shift+S to match Windows)
+bindsym --release Print exec --no-startup-id flameshot gui
 bindsym $mod+Shift+s exec --no-startup-id flameshot gui
 
 # split orientation

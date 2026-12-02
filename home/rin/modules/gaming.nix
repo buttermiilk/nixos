@@ -60,6 +60,12 @@ let
     categories = [ "Game" ];
   };
 
+  installSober = pkgs.writeShellApplication {
+    name = "install-sober";
+    runtimeInputs = [ pkgs.flatpak ];
+    text = builtins.readFile ./gaming/install-sober.sh;
+  };
+
 in
 {
   home.packages = with pkgs; [
@@ -178,5 +184,21 @@ in
     SERVER_PORT = 24050;
     ALLOWED_IPS = "127.0.0.1,localhost,absolute";
     STATIC_FOLDER_PATH = "${config.xdg.dataHome}/tosu/static";
+  };
+
+  systemd.user.services.install-sober = {
+    Unit = {
+      Description = "Ensure Sober is installed from Flathub for this user";
+      StartLimitIntervalSec = 0;
+    };
+    Service = {
+      Type = "oneshot";
+      ExecStart = lib.getExe installSober;
+      RemainAfterExit = true;
+      Restart = "on-failure";
+      RestartSec = "60s";
+      TimeoutStartSec = "30min";
+    };
+    Install.WantedBy = [ "default.target" ];
   };
 }
