@@ -14,7 +14,6 @@ let
 in
 {
   boot.initrd.systemd = {
-    enable = true;
     storePaths = [ rollbackRoot ];
 
     services.rollback-root = {
