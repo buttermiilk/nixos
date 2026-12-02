@@ -4,8 +4,15 @@
   # External recipes are built with the host's pkgs; their helper flakes are unused.
   overlay =
     final: _prev:
-    (final.callPackage ./packages/blender-mcp.nix { })
-    // {
+    let
+      blenderMcp = final.callPackage ./packages/blender-mcp.nix { };
+    in
+    {
+      inherit (blenderMcp)
+        blender-mcp
+        blender-mcp-extension
+        blender-with-mcp
+        ;
       google-antigravity-cli = final.callPackage "${inputs.antigravity}/pkgs/cli.nix" { };
       discord-lean = final.callPackage "${inputs.nixcord}/pkgs/discord" { withTTS = false; };
       pulsar-mouse-linux = final.callPackage "${inputs.pulsar-mouse-linux}/package.nix" {
