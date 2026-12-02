@@ -8,7 +8,6 @@
 {
   home.packages = with pkgs; [
     neovim
-    jetbrains.clion
   ];
 
   programs.zed-editor = {

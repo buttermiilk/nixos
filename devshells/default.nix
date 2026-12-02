@@ -3,11 +3,11 @@
 {
   cpp = pkgs.mkShell {
     packages = with pkgs; [
+      clang-tools
       cmake
       ninja
       gdb
       pkg-config
-      jetbrains.clion
     ];
   };
 

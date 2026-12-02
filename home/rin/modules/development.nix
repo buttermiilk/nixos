@@ -24,6 +24,7 @@
     google-antigravity-cli
     nixd
     nixfmt
+    clang-tools
     rust-analyzer
     basedpyright
     ruff

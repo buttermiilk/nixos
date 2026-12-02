@@ -98,11 +98,11 @@ journalctl --user -u restic-backups-gdrive.service
 
 #### C/C++ development
 
-I use CLion as the full C/C++ IDE, and the normal editor would be Zed. The system provides GCC, CMake, Ninja, GDB, and pkg-config. In CLion's toolchain settings, select these system tools rather than a downloaded toolchain. Project libraries should be supplied by a project-specific Nix shell.
+So currently on `nixpkgs` 26.11 and unstable CLion gets flagged as being unsafe for having CVEs resolved in a different future version. For now Zed handles C/C++ via `clangd` (provided by `clang-tools`). The system provides GCC, CMake, Ninja, GDB, and pkg-config; project libraries should be supplied by a project-specific Nix shell.
 
 For the configuration's basic C/C++ environment:
 ```sh
-nix develop .#cpp -c clion
+nix develop .#cpp
 ```
 
 #### `warp-cli`
@@ -190,7 +190,7 @@ flatpak update --user
 **For models:** here is where things should go.
 - Apps, shell, and Home Manager settings: `home/rin/modules/`
 - Toolchains and language servers: `home/rin/modules/development.nix`
-- Zed and CLion: `home/rin/modules/editors.nix`
+- Zed and Neovim: `home/rin/modules/editors.nix`
 - Codex configuration and profiles: `home/rin/modules/codex.nix`
 - osu!, Tosu, Bongo Cat, Sober, and game launchers: `home/rin/modules/gaming.nix`
 - Rclone and Cloudflare R2 (`aws-r2`): `home/rin/modules/rclone.nix`
