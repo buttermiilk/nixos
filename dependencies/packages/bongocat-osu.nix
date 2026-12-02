@@ -7,6 +7,7 @@
   libxrandr,
   makeDesktopItem,
   makeWrapper,
+  patchelf,
   sfml_2,
   stdenv,
   xdotool,
@@ -35,6 +36,7 @@ stdenv.mkDerivation {
   nativeBuildInputs = [
     autoPatchelfHook
     makeWrapper
+    patchelf
   ];
   dontBuild = true;
 
@@ -51,6 +53,9 @@ stdenv.mkDerivation {
 
     mkdir -p "$out/bin" "$out/libexec/bongocat-osu" "$out/share/bongocat-osu"
     install -Dm755 bin/bongo "$out/libexec/bongocat-osu/bongo"
+    # Prebuilt binary links against libxdo.so.3; xdotool 4 ships libxdo.so.4
+    # with identical signatures for the xdo_* functions bongocat-osu calls.
+    patchelf --replace-needed libxdo.so.3 libxdo.so.4 "$out/libexec/bongocat-osu/bongo"
     cp -r share/. "$out/share/"
     cp -r ${desktopItem}/share/. "$out/share/"
 
