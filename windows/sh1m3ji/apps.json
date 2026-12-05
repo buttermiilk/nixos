@@ -1,0 +1,415 @@
+[
+  {
+    "name": "Microsoft Desktop VCLibs for Windows Terminal",
+    "id": "Microsoft.VCLibs.Desktop.14",
+    "version": "14.0.33728.0",
+    "kind": "appx-zip",
+    "url": "https://github.com/microsoft/winget-cli/releases/download/v1.9.25180/DesktopAppInstaller_Dependencies.zip",
+    "sha256": "eeba62f08531c8669b3e5fb895ce8800ae66d798739cda2b4aef2a1d80a5f3c5",
+    "file": "Microsoft.VCLibs.Desktop.14-14.0.33728.0.zip",
+    "args": null,
+    "requiredBy": "Windows Terminal (counterpart for Kitty)",
+    "packageName": "Microsoft.VCLibs.140.00.UWPDesktop",
+    "nested": "x64/Microsoft.VCLibs.140.00.UWPDesktop_14.0.33728.0_x64.appx"
+  },
+  {
+    "name": "Microsoft XAML for Windows Terminal",
+    "id": "Microsoft.UI.Xaml.2.8",
+    "version": "8.2310.30001.0",
+    "kind": "appx",
+    "url": "https://github.com/microsoft/microsoft-ui-xaml/releases/download/v2.8.6/Microsoft.UI.Xaml.2.8.x64.appx",
+    "sha256": "249d2afb41cc009494841372bd6dd2df46f87386d535ddf8d9f32c97226d2e46",
+    "file": "Microsoft.UI.Xaml.2.8-8.2310.30001.0.appx",
+    "args": null,
+    "requiredBy": "Windows Terminal (counterpart for Kitty)",
+    "packageName": "Microsoft.UI.Xaml.2.8"
+  },
+  {
+    "name": "Microsoft Visual C++ Runtime",
+    "id": "Microsoft.VCRedist.2015+.x64",
+    "version": "14.52.37029.0",
+    "kind": "exe",
+    "url": "https://download.visualstudio.microsoft.com/download/pr/78d061c5-9ef3-42ab-98ed-3309d1095dc4/9C02C9ED120F671B900E6B9471D890E3B2414117A7E53F4AE2E855466FA2B7C9/VC_redist.x64.exe",
+    "sha256": "9c02c9ed120f671b900e6b9471d890e3b2414117a7e53f4ae2e855466fa2b7c9",
+    "file": "Microsoft.VCRedist.2015+.x64-14.52.37029.0.exe",
+    "args": "/install /quiet /norestart",
+    "requiredBy": "Codex CLI"
+  },
+  {
+    "name": "PowerShell 7",
+    "id": "Microsoft.PowerShell",
+    "version": "7.7.0",
+    "kind": "pwsh",
+    "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.7.0/PowerShell-7.7.0-win-x64.zip",
+    "sha256": "7c74e03b20a75b59715847439d046a6214b1863ee79b187872980f139bb4a05f",
+    "file": "Microsoft.PowerShell-7.7.0.zip"
+  },
+  {
+    "name": "Oh My Posh Themes",
+    "id": "JanDeDobbeleer.OhMyPosh.Themes",
+    "version": "33.4.1",
+    "kind": "asset",
+    "url": "https://github.com/JanDeDobbeleer/oh-my-posh/releases/download/v33.4.1/themes.zip",
+    "sha256": "8edb510843d66238260ac57eed04bde8df1379d142e176a84adbe6b78ae8db8c",
+    "file": "JanDeDobbeleer.OhMyPosh.Themes-33.4.1.zip",
+    "requiredBy": "Oh My Posh (Powerlevel10k prompt for PowerShell 7)"
+  },
+  {
+    "name": "Oh My Posh (Powerlevel10k prompt for PowerShell 7)",
+    "id": "JanDeDobbeleer.OhMyPosh",
+    "version": "33.4.1",
+    "kind": "oh-my-posh",
+    "url": "https://github.com/JanDeDobbeleer/oh-my-posh/releases/download/v33.4.1/posh-windows-amd64.exe",
+    "sha256": "3ae87ffa0b0f0126baf3f0d176fb4e326cb6ec082b13a9cdd10d6cf8aa2f73fc",
+    "file": "JanDeDobbeleer.OhMyPosh-33.4.1.exe",
+    "themesFile": "JanDeDobbeleer.OhMyPosh.Themes-33.4.1.zip"
+  },
+  {
+    "name": "Windows Terminal (counterpart for Kitty)",
+    "id": "Microsoft.WindowsTerminal",
+    "version": "1.25.3131.0",
+    "kind": "windows-terminal",
+    "url": "https://github.com/microsoft/terminal/releases/download/v1.25.3131.0/Microsoft.WindowsTerminal_1.25.3131.0_8wekyb3d8bbwe.msixbundle",
+    "sha256": "86da5797d0cd1c5fb6f93391517ee13b4fad546c8aa31c7cd46d26684dd6d72f",
+    "file": "Microsoft.WindowsTerminal-1.25.3131.0.msixbundle",
+    "packageName": "Microsoft.WindowsTerminal"
+  },
+  {
+    "name": "Git",
+    "id": "Git.Git",
+    "version": "2.56.1",
+    "kind": "exe",
+    "url": "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.1/Git-2.56.1-64-bit.exe",
+    "sha256": "c330c72e10b408cc39994bfefdb63542b0d93d21699325c3e0bd874af8a5a559",
+    "file": "Git.Git-2.56.1.exe",
+    "args": "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+  },
+  {
+    "name": "GitHub CLI",
+    "id": "GitHub.cli",
+    "version": "2.106.0",
+    "kind": "msi",
+    "url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_windows_amd64.msi",
+    "sha256": "6c82ab3e6fdf733b0467bb6f18cd87ca372d0b919aa9166e7e46e057948ef3ce",
+    "file": "GitHub.cli-2.106.0.msi"
+  },
+  {
+    "name": "Python",
+    "id": "Python.Python.3.14",
+    "version": "3.14.10",
+    "kind": "exe",
+    "url": "https://www.python.org/ftp/python/3.14.10/python-3.14.10-amd64.exe",
+    "sha256": "92480239264744fe0386a1bd8275786fefa126e3129e56a68e22b52c73329965",
+    "file": "Python.Python.3.14-3.14.10.exe",
+    "args": "/quiet InstallAllUsers=1 PrependPath=1 Include_launcher=1"
+  },
+  {
+    "name": "Node.js 24",
+    "id": "OpenJS.NodeJS.24",
+    "version": "24.22.3",
+    "kind": "msi",
+    "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-x64.msi",
+    "sha256": "4a1ab5bdec5434bae58efae6c3e5077a011f6f1e76d2b47b7b10af043f7db545",
+    "file": "node-v24.22.3-x64.msi"
+  },
+  {
+    "name": "C/C++ compiler and debugger (for the GCC/GDB toolchain)",
+    "id": "VisualStudio.Community.NativeDesktop",
+    "version": "18.12.1",
+    "kind": "visualstudio",
+    "url": "https://download.visualstudio.microsoft.com/download/pr/646c5a89-4d3a-4f43-985e-9c4c6771f304/efdfe9d22349a567228e27b88da27564e964f78e1749dd94a6e5a634c06bd252/vs_Community.exe",
+    "sha256": "efdfe9d22349a567228e27b88da27564e964f78e1749dd94a6e5a634c06bd252"
+  },
+  {
+    "name": "Rust and Cargo",
+    "id": "Rustlang.Rustup",
+    "version": "1.29.3",
+    "kind": "exe",
+    "url": "https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-pc-windows-msvc/rustup-init.exe",
+    "sha256": "38027d51d69a5d05493627a0634dbea52d6cd793c8f072d2373d3f4163eec7db",
+    "file": "Rustlang.Rustup-1.29.3.exe",
+    "args": "-y -q --default-host x86_64-pc-windows-msvc --default-toolchain 1.100.0"
+  },
+  {
+    "name": "CMake",
+    "id": "Kitware.CMake",
+    "version": "4.4.4",
+    "kind": "msi",
+    "url": "https://github.com/Kitware/CMake/releases/download/v4.4.4/cmake-4.4.4-windows-x86_64.msi",
+    "sha256": "f7aac962e8eea82c0a1c603bb11ee3514806a43a35147d5b1e9d69926ffd7d7e",
+    "file": "Kitware.CMake-4.4.4.msi",
+    "args": "ADD_CMAKE_TO_PATH=System"
+  },
+  {
+    "name": "Ninja",
+    "id": "Ninja-build.Ninja",
+    "version": "1.13.2",
+    "kind": "zip",
+    "url": "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip",
+    "sha256": "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65",
+    "file": "Ninja-build.Ninja-1.13.2.zip",
+    "commands": {
+      "ninja": "ninja.exe"
+    }
+  },
+  {
+    "name": "ripgrep",
+    "id": "BurntSushi.ripgrep.MSVC",
+    "version": "16.0.0",
+    "kind": "zip",
+    "url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
+    "sha256": "f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931",
+    "file": "BurntSushi.ripgrep.MSVC-16.0.0.zip",
+    "commands": {
+      "rg": "ripgrep-16.0.0-x86_64-pc-windows-msvc/rg.exe"
+    }
+  },
+  {
+    "name": "Codex CLI",
+    "id": "OpenAI.Codex",
+    "version": "0.172.0",
+    "kind": "codex",
+    "url": "https://github.com/openai/codex/releases/download/rust-v0.172.0/codex-x86_64-pc-windows-msvc.exe.zip",
+    "sha256": "c4292fc0414fc78682e733ff570ddec377922ebe1a29925a6d5bcc5aeff43ea0",
+    "file": "OpenAI.Codex-0.172.0.zip",
+    "commands": {
+      "codex": "codex-x86_64-pc-windows-msvc.exe"
+    }
+  },
+  {
+    "name": "Claude Code CLI",
+    "id": "Anthropic.ClaudeCode",
+    "version": "2.1.330",
+    "kind": "portable",
+    "url": "https://downloads.claude.ai/claude-code-releases/2.1.330/win32-x64/claude.exe",
+    "sha256": "fa797c1bc7d4a3511da42622bae53a2b7f1276ae328c668f2bfef44635301caa",
+    "file": "Anthropic.ClaudeCode-2.1.330.exe",
+    "commands": {
+      "claude": "Anthropic.ClaudeCode-2.1.330.exe"
+    }
+  },
+  {
+    "name": "pnpm",
+    "id": "pnpm.pnpm",
+    "version": "12.23.0",
+    "kind": "zip",
+    "url": "https://github.com/pnpm/pnpm/releases/download/v12.23.0/pnpm-win32-x64.zip",
+    "sha256": "1a954bdc1b15ff036294279391d01a09407b7d46ff972a59d81f23becce96c1c",
+    "file": "pnpm.pnpm-12.23.0.zip",
+    "commands": {
+      "pnpm": "pnpm.exe"
+    }
+  },
+  {
+    "name": "Bun",
+    "id": "Oven-sh.Bun",
+    "version": "1.4.5",
+    "kind": "zip",
+    "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-windows-x64.zip",
+    "sha256": "815ab45ec7f549abf87e6869584b506eab088e24225683957b7e150b47d6de30",
+    "file": "Oven-sh.Bun-1.4.5.zip",
+    "commands": {
+      "bun": "bun-windows-x64/bun.exe"
+    }
+  },
+  {
+    "name": "flyctl",
+    "id": "Fly-io.flyctl",
+    "version": "0.5.18",
+    "kind": "zip",
+    "url": "https://github.com/superfly/flyctl/releases/download/v0.5.18/flyctl_0.5.18_Windows_x86_64.zip",
+    "sha256": "2c3ba92d80ec83e47aa86a0a6cc72b2d30f65edf1cc6d5e489024ed91a0609a2",
+    "file": "Fly-io.flyctl-0.5.18.zip",
+    "commands": {
+      "flyctl": "flyctl.exe",
+      "fly": "flyctl.exe"
+    }
+  },
+  {
+    "name": "Gpg4win (for GnuPG)",
+    "id": "GnuPG.Gpg4win",
+    "version": "5.1.2",
+    "kind": "exe",
+    "url": "https://files.gpg4win.org/gpg4win-5.1.2.exe",
+    "sha256": "6bd36865f951c299e559ecb891f22e19b6fa0f4dfedc596f73d259f8365408eb",
+    "file": "GnuPG.Gpg4win-5.1.2.exe",
+    "args": "/S"
+  },
+  {
+    "name": "Discord",
+    "id": "Discord.Discord",
+    "version": "1.0.9270",
+    "kind": "exe",
+    "url": "https://stable.dl2.discordapp.net/distro/app/stable/win/x64/1.0.9270/DiscordSetup.exe",
+    "sha256": "0d03d3b67a2c41335f65be94a0f7814af28e1c5d5dac3f1d525a7f28a63df856",
+    "file": "Discord.Discord-1.0.9270.exe",
+    "args": "--silent"
+  },
+  {
+    "name": "Vencord for Discord",
+    "id": "Vencord.Installer",
+    "version": "1.4.2",
+    "kind": "exe",
+    "url": "https://github.com/Vencord/Installer/releases/download/v1.4.2/VencordInstallerCli.exe",
+    "sha256": "15268aba25625797bf562187dd87ddadf42882e079c7b6192880ad3e83353ef5",
+    "file": "VencordInstallerCli.exe",
+    "args": "-install -branch stable"
+  },
+  {
+    "name": "Discord Phoenix (native desktop client)",
+    "id": "Discord.Phoenix",
+    "version": "0.1.0.2233-gb71ec80",
+    "kind": "discord-phoenix",
+    "url": "https://dl.redeem.saarland/desktop/gb71ec80/windows-x64-setup.exe",
+    "sha256": "981e3d0622fdafd6c58733137d75e7143d1344a6296b695369fb3fca0fae60cc",
+    "file": "Discord.Phoenix-gb71ec80.exe",
+    "args": "--silent"
+  },
+  {
+    "name": "Sunbird Loader for Discord Phoenix",
+    "id": "Sunbird.PhoenixLoader",
+    "version": "2026.11.27.1324-5630669",
+    "kind": "asset",
+    "url": "https://assets.sunbird.tools/plugins/phoenix-windows-x86_64.dll",
+    "sha256": "3f56bee0701deb004bfb4dc9908e7cfc8c997813e85c3aba6eba3d811737664c",
+    "file": "Sunbird.Phoenix-windows-x86_64.dll",
+    "requiredBy": "Sunbird for Discord Phoenix"
+  },
+  {
+    "name": "Sunbird for Discord Phoenix",
+    "id": "Sunbird.Sunbird",
+    "version": "2026.11.27.1324-5630669",
+    "kind": "sunbird",
+    "url": "https://assets.sunbird.tools/plugins/sunbird-windows-x86_64.exe",
+    "sha256": "5b789c6b9a18aa7f88d8d7b371fcc2a2544497803961b1b965d82a5fffdbd603",
+    "file": "Sunbird.Sunbird-windows-x86_64.exe",
+    "loaderFile": "Sunbird.Phoenix-windows-x86_64.dll"
+  },
+  {
+    "name": "OBS Studio",
+    "id": "OBSProject.OBSStudio",
+    "version": "33.0.3",
+    "kind": "exe",
+    "url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64-Installer.exe",
+    "sha256": "700be33c01468c2a1e43820bbcc49ba914f570f0f82250022bb680fba43b2a67",
+    "file": "OBSProject.OBSStudio-33.0.3.exe",
+    "args": "/S"
+  },
+  {
+    "name": "Blender",
+    "id": "BlenderFoundation.Blender",
+    "version": "5.3.0",
+    "kind": "msi",
+    "url": "https://download.blender.org/release/Blender5.3/blender-5.3.0-windows-x64.msi",
+    "sha256": "3ff4ec8a488be1148aa2bdb2cb229be21b8050e75931da617934cac254dd726c",
+    "file": "BlenderFoundation.Blender-5.3.0.msi"
+  },
+  {
+    "name": "Blender MCP (Blender extension and Codex integration)",
+    "id": "Blender.Lab.MCP",
+    "version": "1.0.3",
+    "kind": "blender-mcp",
+    "file": "blender-mcp-1.0.3.zip",
+    "sha256": "3a72e7e60d9be29fe015b1fe0e73f896f4705a9b0a06f66e5c3f151fd3b95b7d"
+  },
+  {
+    "name": "Java 25 for Ghidra",
+    "id": "EclipseAdoptium.Temurin.25.JDK",
+    "version": "25.0.5.102",
+    "kind": "msi",
+    "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1+2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.msi",
+    "sha256": "26599896b3fba3e3017c2e823a3fbb286a8a7b8a76f7dd05069e1a731f514513",
+    "file": "EclipseAdoptium.Temurin.25.JDK-25.0.5.102.msi",
+    "args": "ADDLOCAL=ALL",
+    "requiredBy": "Ghidra"
+  },
+  {
+    "name": "Ghidra",
+    "id": "NSA.Ghidra",
+    "version": "12.2",
+    "kind": "zip",
+    "file": "ghidra_12.2_PUBLIC_20261016.zip",
+    "url": "https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.2_build/ghidra_12.2_PUBLIC_20261016.zip",
+    "sha256": "2c2cd776db3c1f6a097ba418922378ac3649cadd5e844a6f5f088ae628a7be67",
+    "shortcut": "ghidra_12.2_PUBLIC/ghidraRun.bat"
+  },
+  {
+    "name": "Monitask",
+    "id": "Monitask",
+    "version": "79198a86",
+    "kind": "msi",
+    "file": "monitask-79198a86.msi",
+    "url": "https://deskcap.blob.core.windows.net/deployment/Windows/Release/Setup.msi",
+    "sha256": "79198a8690a0c50491ee1919728fa31ecb1523a26185289f8707cbe90ab6687c"
+  },
+  {
+    "name": "Cloudflare WARP",
+    "id": "Cloudflare.Warp",
+    "version": "26.8.2115.0",
+    "kind": "msi",
+    "url": "https://downloads.cloudflareclient.com/v1/download/windows/version/2026.8.2115.0",
+    "sha256": "ab3138dbebdf132af076b5ebcb25b42345d29258acb76267c3bd1f8cfea57a53",
+    "file": "Cloudflare.Warp-26.8.2115.0.msi"
+  },
+  {
+    "name": "7-Zip (for the ZIP/unzip tools)",
+    "id": "7zip.7zip",
+    "version": "26.06",
+    "kind": "msi",
+    "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.msi",
+    "sha256": "6dc822569e777d9a3ecd5ffcbc22b55600af87e6c5d9810a64e8566cf5a4af9f",
+    "file": "7zip.7zip-26.06.msi"
+  },
+  {
+    "name": "Prism Launcher",
+    "id": "PrismLauncher.PrismLauncher",
+    "version": "11.1.1",
+    "kind": "exe",
+    "url": "https://github.com/PrismLauncher/PrismLauncher/releases/download/11.1.1/PrismLauncher-Windows-MSVC-Setup-11.1.1.exe",
+    "sha256": "aaf1f371a41d530785b679e3a2e1141dceec98651fc35d56dc0842b2740280ae",
+    "file": "PrismLauncher.PrismLauncher-11.1.1.exe",
+    "args": "/S"
+  },
+  {
+    "name": "Roblox (counterpart for Sober and Vinegar)",
+    "id": "Roblox.Roblox",
+    "version": "0.747",
+    "kind": "roblox",
+    "url": "https://setup.rbxcdn.com/version-4ea8e85481e34f46-RobloxPlayerInstaller.exe",
+    "sha256": "c73a11fe230a8900a2e2447874d05d29134603f549e29983c47eb906dc25fc33",
+    "file": "Roblox.Roblox-0.747.exe",
+    "args": "/silent /install"
+  },
+  {
+    "name": "Zed",
+    "id": "ZedIndustries.Zed",
+    "version": "1.30.2",
+    "kind": "exe",
+    "url": "https://github.com/zed-industries/zed/releases/download/v1.30.2/Zed-x86_64.exe",
+    "sha256": "ecb48bff3d11716a3c4f708913db274f27173926c0a511b1901934665fa83418",
+    "file": "ZedIndustries.Zed-1.30.2.exe",
+    "args": "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+  },
+  {
+    "name": "JetBrains CLion",
+    "id": "JetBrains.CLion",
+    "version": "2026.2.4",
+    "kind": "exe",
+    "url": "https://download.jetbrains.com/cpp/CLion-2026.2.4.exe",
+    "sha256": "02303f8f837b87dc383026ce450c8d83d1b2ede2de59a9a1a1e0392b2cba967f",
+    "file": "JetBrains.CLion-2026.2.4.exe",
+    "args": "/S"
+  },
+  {
+    "name": "Google Antigravity CLI",
+    "id": "Google.AntigravityCLI",
+    "version": "1.5.17",
+    "kind": "portable",
+    "file": "agy-1.5.17.exe",
+    "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.17-4823843970351104/windows-x64/cli_windows_x64.exe",
+    "sha256": "f3b6f4bf4ef2ec1807cc64a496e4ba310dc3939bfbf496ed822ad57ba9b8bfa6",
+    "commands": {
+      "agy": "agy-1.5.17.exe"
+    }
+  }
+]

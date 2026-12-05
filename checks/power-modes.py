@@ -35,7 +35,8 @@ class PowerModes(unittest.TestCase):
         self.native = self.values()
         self.power = self.root / "power-limit"
         self.power.write_text(POWER_SOURCE.replace("/run/power-limit", str(self.state))
-                             .replace("/sys/class/powercap", str(self.root / "powercap")))
+                             .replace("/sys/class/powercap", str(self.root / "powercap"))
+                             .replace("/sys/firmware/acpi/platform_profile", str(self.root / "platform-profile")))
         self.desktop = self.root / "desktop.sh"
         self.desktop.write_text(DESKTOP_SOURCE.replace("/run/power-limit", str(self.state))
                                 .replace("/run/current-system/sw/bin/power-limit", str(self.power))
@@ -56,9 +57,16 @@ if command == "sudo":
 if command == "pgrep" and (root / "no-compositor").exists():
     sys.exit(1)
 if command == "tlp":
+    if (root / "fail-profile").exists():
+        sys.exit(1)
     if args[0] == "performance" and (root / "fail-performance").exists():
         sys.exit(1)
     (root / "profile").write_text(args[0])
+    thermal = "performance" if args[0] == "performance" else "quiet"
+    (root / "platform-profile").write_text(thermal)
+if command == "tlp-stat":
+    profile = (root / "profile").read_text()
+    print("TLP profile    = " + profile + "/BAT")
 if command == "brightnessctl":
     brightness = root / "brightness"
     if args == ["-m"]:
@@ -67,9 +75,11 @@ if command == "brightnessctl":
         brightness.write_text(args[-1].rstrip("%"))
 ''')
         mock.chmod(0o755)
-        for name in ("sudo", "tlp", "brightnessctl", "notify-send", "pgrep", "pkill", "i3-msg", "polybar-msg"):
+        for name in ("sudo", "tlp", "tlp-stat", "brightnessctl", "notify-send", "pgrep", "pkill", "i3-msg", "polybar-msg"):
             (self.bin / name).symlink_to(mock)
         (self.root / "brightness").write_text("80")
+        (self.root / "profile").write_text("performance")
+        (self.root / "platform-profile").write_text("performance")
 
     def values(self):
         return [int(p.read_text()) for p in self.limits]
@@ -90,15 +100,15 @@ if command == "brightnessctl":
     def test_performance_restores_native_limits_and_timer_respects_thermald(self):
         self.run_power("capture")
         self.run_power("apply")
-        self.assertEqual(self.values(), [30000000] * 4)
+        self.assertEqual(self.values(), [20000000] * 4)
         self.run_power("capture")  # Recapture must not replace native values with the cap.
         self.run_power("performance")
         self.assertEqual(self.values(), self.native)
-        self.limits[0].write_text("20000000\n")  # A lower thermald limit remains effective.
+        self.limits[0].write_text("15000000\n")  # A lower thermald limit remains effective.
         self.run_power("apply")
-        self.assertEqual(self.values(), [20000000] + self.native[1:])
+        self.assertEqual(self.values(), [15000000] + self.native[1:])
         self.run_power("normal")
-        self.assertEqual(self.values(), [20000000, 30000000, 30000000, 30000000])
+        self.assertEqual(self.values(), [15000000, 20000000, 20000000, 20000000])
         self.assertEqual((self.root / "profile").read_text(), "balanced")
 
     def test_bad_baseline_cannot_partially_restore_limits(self):
@@ -107,14 +117,45 @@ if command == "brightnessctl":
         saved = next((self.state / "baseline").glob("*power_limit_uw"))
         saved.write_text("invalid\n")
         self.run_power("performance", success=False)
-        self.assertEqual(self.values(), [30000000] * 4)
+        self.assertEqual(self.values(), [20000000] * 4)
         self.assertEqual((self.state / "mode").read_text().strip(), "normal")
+
+    def test_boot_repairs_missing_tlp_initialization(self):
+        self.run_power("apply")  # No saved mode after reboot: normal is the default.
+        self.assertEqual(self.values(), [20000000] * 4)
+        self.assertEqual((self.root / "profile").read_text(), "balanced")
+        self.assertEqual((self.root / "platform-profile").read_text(), "quiet")
+
+    def test_timer_repairs_profile_drift_without_restarting_tlp_when_unchanged(self):
+        self.run_power("capture")
+        for mode, profile, thermal in (("normal", "balanced", "quiet"),
+                                       ("eco", "power-saver", "quiet"),
+                                       ("performance", "performance", "performance")):
+            self.run_power(mode)
+            (self.root / "calls").write_text("")
+            self.run_power("apply")
+            self.assertNotIn("tlp ", (self.root / "calls").read_text())
+            (self.root / "profile").write_text("unknown")
+            self.limits[0].write_text("15000000\n")
+            self.run_power("apply")
+            self.assertEqual((self.root / "profile").read_text(), profile)
+            self.assertEqual(self.values()[0], 15000000)
+            # Firmware can reset its thermal profile without changing TLP state.
+            (self.root / "platform-profile").write_text("cool")
+            self.run_power("apply")
+            self.assertEqual((self.root / "platform-profile").read_text(), thermal)
+            self.assertEqual(self.values()[0], 15000000)
+
+    def test_failed_profile_repair_still_enforces_cap(self):
+        (self.root / "fail-profile").touch()
+        self.run_power("apply", success=False)
+        self.assertEqual(self.values(), [20000000] * 4)
 
     def test_failed_profile_change_rolls_back(self):
         self.run_power("capture")
         (self.root / "fail-performance").touch()
         self.run_power("performance", success=False)
-        self.assertEqual(self.values(), [30000000] * 4)
+        self.assertEqual(self.values(), [20000000] * 4)
         self.assertEqual((self.state / "mode").read_text().strip(), "normal")
         self.assertEqual((self.root / "profile").read_text(), "balanced")
 
@@ -134,11 +175,11 @@ if command == "brightnessctl":
         self.assertFalse((self.root / "runtime/eco-mode").exists())
         self.assertEqual(self.run_desktop("eco", "status").stdout.strip(), "off")
         self.run_desktop("performance", "toggle")
-        self.assertEqual(self.values(), [30000000] * 4)
+        self.assertEqual(self.values(), [20000000] * 4)
         self.assertEqual((self.root / "profile").read_text(), "balanced")
         self.run_desktop("performance", "on")
         self.run_desktop("eco", "on")
-        self.assertEqual(self.values(), [30000000] * 4)
+        self.assertEqual(self.values(), [20000000] * 4)
         self.assertEqual((self.root / "profile").read_text(), "power-saver")
         self.run_desktop("eco", "off")
         self.assertEqual((self.root / "brightness").read_text(), "80")

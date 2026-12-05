@@ -15,10 +15,11 @@
 
   services.tlp.enable = true;
   services.tlp.settings = {
-    TLP_DEFAULT_MODE = "BAL";
+    TLP_PROFILE_DEFAULT = "BAL";
     TLP_AUTO_SWITCH = 0;
     PLATFORM_PROFILE_ON_AC = "performance";
-    PLATFORM_PROFILE_ON_BAT = "balanced";
+    # TLP's BAT suffix selects the balanced profile, even when plugged in.
+    PLATFORM_PROFILE_ON_BAT = "quiet";
     PLATFORM_PROFILE_ON_SAV = "quiet";
     CPU_BOOST_ON_AC = 1;
     CPU_BOOST_ON_BAT = 1;

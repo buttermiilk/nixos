@@ -39,6 +39,13 @@ jobs:
             args+=(--all)
           fi
           nix develop .#maintenance -c python dependencies/update.py "${args[@]}"
+      - name: Build and publish Lanzaboote to R2 when configured
+        env:
+          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: nix develop .#maintenance -c python dependencies/publish-lanzaboote.py
       - name: Detect updates
         id: changes
         run: |

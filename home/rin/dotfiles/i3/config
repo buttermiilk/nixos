@@ -2,6 +2,8 @@
 
 # Native i3 borders use the client.* colors at the bottom of this file.
 for_window [class="^.*"] border pixel 3
+# Float Zen Browser's Little Zen pop-out windows instead of tiling them.
+for_window [class="^zen" title="(— |^)Little Zen$"] floating enable
 
 # set mod key (Mod1=<Alt>, Mod4=<Super>)
 set $mod Mod4

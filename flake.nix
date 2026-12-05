@@ -69,12 +69,19 @@
       };
       pkgs = sh1m3ji.pkgs;
       manifest = import ./hosts/sh1m3ji/backup-manifest.nix;
+      sh1m3ji-portable = pkgs.callPackage ./tools/sh1m3ji-portable.nix { };
       tools = {
+        inherit sh1m3ji-portable;
         authorize-google-drive = pkgs.callPackage ./tools/authorize-google-drive.nix { };
         create-migration-key-archive = pkgs.callPackage ./tools/create-migration-key-archive.nix { };
         restore-sh1m3ji = pkgs.callPackage ./tools/restore-sh1m3ji.nix {
           defaultSecretsFile = ./secrets/secrets.yaml;
-          inherit manifest;
+          backupSecretsFile = ./secrets/backup.yaml;
+          inherit manifest sh1m3ji-portable;
+        };
+        unlock-recovery-key = pkgs.callPackage ./tools/unlock-recovery-key.nix {
+          defaultSecretsFile = ./secrets/secrets.yaml;
+          inherit sh1m3ji-portable;
         };
       };
       mkApp = package: {

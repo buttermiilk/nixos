@@ -1,0 +1,110 @@
+--- a/crates/runtime-desktop/src/wheel.rs
++++ b/crates/runtime-desktop/src/wheel.rs
+@@ -37,6 +37,7 @@
+ /// `ScrollWheelEvent`: `delta` is `ScrollDelta`, a `u32` tag (1 for lines)
+ /// then the `x` and `y` floats, and the rest copies through.
+ const EVENT_SIZE: usize = 0x1C;
++const DELTA_PIXELS: u32 = 0;
+ const DELTA_LINES: u32 = 1;
+ const DELTA_X: usize = 4;
+ const DELTA_Y: usize = 8;
+@@ -131,6 +132,17 @@
+    whole >= 1.0 && (notches - whole).abs() <= 0.001
+ }
+ 
++fn scroll_scale() -> f32 {
++   static SCALE: OnceLock<f32> = OnceLock::new();
++   *SCALE.get_or_init(|| {
++      std::env::var("PHOENIX_SCROLL_SCALE")
++         .ok()
++         .and_then(|value| value.parse::<f32>().ok())
++         .filter(|scale| scale.is_finite() && (0.25..=10.0).contains(scale))
++         .unwrap_or(1.0)
++   })
++}
++
+ /// The px per line to scroll now: the window's line height while held, else
+ /// the shipped 53/3. Writes the constant when that changes.
+ fn per_line(hooked: &Hooked, window: *mut u8) -> Option<f32> {
+@@ -142,7 +154,8 @@
+    } else {
+       None
+    };
+-   let bits = height.map_or(PER_LINE, f64::from).to_bits();
++   let scale = f64::from(scroll_scale());
++   let bits = (height.map_or(PER_LINE, f64::from) * scale).to_bits();
+    if WRITTEN.load(Ordering::Relaxed) != bits && write(hooked, bits) {
+       WRITTEN.store(bits, Ordering::Relaxed);
+    }
+@@ -178,23 +191,35 @@
+    // The jump is written just before `HOOKED` is set, all before Discord runs.
+    let hooked = HOOKED.wait();
+    let height = per_line(hooked, window);
+-   if let (Some(height), Some(step)) = (height, hooked.found.step)
+-      && !event.is_null()
+-   {
++   let extra_scale = scroll_scale();
++   let has_extra = (extra_scale - 1.0).abs() > f32::EPSILON;
++   if !event.is_null() && (height.is_some() || has_extra) {
+       // SAFETY: GPUI passes a live `ScrollWheelEvent`, EVENT_SIZE bytes.
+       let mut copy = unsafe { std::ptr::read_unaligned(event.cast::<[u8; EVENT_SIZE]>()) };
+       let read = |copy: &[u8; EVENT_SIZE], at: usize| {
+          f32::from_le_bytes([copy[at], copy[at + 1], copy[at + 2], copy[at + 3]])
+       };
+       let tag = u32::from_le_bytes([copy[0], copy[1], copy[2], copy[3]]);
+-      let lines = read(&copy, DELTA_Y);
+-      if tag == DELTA_LINES && !notch(lines) {
+-         // The list scrolls these `step` px per line at once: scale them so
+-         // that comes to `height`.
+-         #[expect(clippy::cast_possible_truncation, reason = "a few px per line")]
+-         let scale = height / step as f32;
+-         let mut scaled = lines * scale;
+-         if notch(scaled) {
++      let factor = if tag == DELTA_LINES {
++         let lines = read(&copy, DELTA_Y);
++         if notch(lines) {
++            None
++         } else if let (Some(height), Some(step)) = (height, hooked.found.step) {
++            #[expect(clippy::cast_possible_truncation, reason = "a few px per line")]
++            Some((height * extra_scale) / step as f32)
++         } else if has_extra {
++            Some(extra_scale)
++         } else {
++            None
++         }
++      } else if tag == DELTA_PIXELS && has_extra {
++         Some(extra_scale)
++      } else {
++         None
++      };
++      if let Some(scale) = factor {
++         let mut scaled = read(&copy, DELTA_Y) * scale;
++         if tag == DELTA_LINES && notch(scaled) {
+             // Off a whole notch, or the list would glide them 53/3 apart.
+             scaled += 0.01_f32.copysign(scaled);
+          }
+@@ -220,6 +245,24 @@
+    let hooked = HOOKED.wait();
+    per_line(hooked, window);
+    if let Some(glide) = hooked.glide {
++      let extra_scale = scroll_scale();
++      if (extra_scale - 1.0).abs() > f32::EPSILON && !event.is_null() {
++         // SAFETY: GPUI passes a live `ScrollWheelEvent`, EVENT_SIZE bytes.
++         let mut copy = unsafe { std::ptr::read_unaligned(event.cast::<[u8; EVENT_SIZE]>()) };
++         let tag = u32::from_le_bytes([copy[0], copy[1], copy[2], copy[3]]);
++         if tag == DELTA_PIXELS {
++            let read = |copy: &[u8; EVENT_SIZE], at: usize| {
++               f32::from_le_bytes([copy[at], copy[at + 1], copy[at + 2], copy[at + 3]])
++            };
++            let x = read(&copy, DELTA_X) * extra_scale;
++            let y = read(&copy, DELTA_Y) * extra_scale;
++            copy[DELTA_X..DELTA_X + 4].copy_from_slice(&x.to_le_bytes());
++            copy[DELTA_Y..DELTA_Y + 4].copy_from_slice(&y.to_le_bytes());
++            // SAFETY: the original handler with the copy in place of the event.
++            unsafe { glide(this, copy.as_ptr(), phase, window, app) };
++            return;
++         }
++      }
+       // SAFETY: the original handler with GPUI's arguments.
+       unsafe { glide(this, event, phase, window, app) }
+    }

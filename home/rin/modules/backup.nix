@@ -45,6 +45,7 @@ in
       extraBackupArgs = [
         "--host=${manifest.hostname}"
         "--tag=manual"
+        "--tag=os:linux"
         "--one-file-system"
         "--exclude-file=${backupExcludes}"
       ]

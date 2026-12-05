@@ -28,11 +28,17 @@
   ],
   "manual": {
     "bongocat-osu": "Fixed binary mirror archive; packaging updates only.",
+    "discord-phoenix": "Fixed development build for an opt-in trial.",
+    "sunbird": "Pinned Sunbird patcher and plugin runtime for the opt-in Discord Phoenix trial.",
     "osu-winello-icon": "Vendored icon.",
     "neuro-cursor": "Fixed cursor theme mirror archive; update deliberately."
   },
   "upstream": [
     "monitask",
-    "blender-mcp"
+    "blender-mcp",
+    "lanzaboote"
+  ],
+  "ci-built-mirrors": [
+    "lanzaboote"
   ]
 }

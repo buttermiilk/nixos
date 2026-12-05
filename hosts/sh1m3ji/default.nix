@@ -14,6 +14,7 @@
     ./disko.nix
     ./rollback.nix
     ./power.nix
+    ./secure-boot.nix
   ];
 
   boot.loader.systemd-boot = {
@@ -41,6 +42,15 @@
   i18n.defaultLocale = "en_US.UTF-8";
 
   services.cloudflare-warp.enable = true;
+  # WARP's mount namespace needs /etc/resolv.conf, created by resolvconf.
+  # Without ordering it races that setup and fails with 226/NAMESPACE at boot.
+  systemd.services.cloudflare-warp = {
+    requires = [ "resolvconf.service" ];
+    after = [
+      "resolvconf.service"
+      "network.target"
+    ];
+  };
 
   hardware.intelgpu.vaapiDriver = "intel-media-driver";
 
@@ -50,6 +60,7 @@
   };
 
   services.fstrim.enable = true;
+  services.usbmuxd.enable = true;
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = true;
@@ -57,6 +68,13 @@
   services.udev.extraRules = ''
     KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="19f5", ATTRS{idProduct}=="6120|6f10", MODE="0660", GROUP="users", TAG+="uaccess"
   '';
+  # Tag Apple Recovery/DFU devices before systemd's 73-seat-late.rules so
+  # libirecovery/idevicerestore can access them as the active desktop user.
+  services.udev.packages = [
+    (pkgs.writeTextDir "lib/udev/rules.d/70-apple-recovery.rules" ''
+      SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", ATTR{idProduct}=="1222|1227|1280|1281|1282|1283", TAG+="uaccess"
+    '')
+  ];
 
   programs.fuse.enable = true;
   programs.zsh.enable = true;
@@ -115,6 +133,9 @@
     age
     gnupg
     cryptsetup
+    libimobiledevice
+    idevicerestore
+    ifuse
   ];
 
   nix.settings.experimental-features = [

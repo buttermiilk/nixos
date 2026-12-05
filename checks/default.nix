@@ -20,6 +20,25 @@
     inherit (pkgs) lib;
     backup = host.config.home-manager.users.rin.services.restic.backups.gdrive;
   };
+  lanzaboote-publisher =
+    pkgs.runCommand "lanzaboote-publisher-check" { nativeBuildInputs = [ pkgs.python3 ]; }
+      ''
+        python ${./lanzaboote-publisher.py} ${../dependencies/publish-lanzaboote.py}
+        touch "$out"
+      '';
+  portable-state =
+    pkgs.runCommand "portable-state-check"
+      {
+        nativeBuildInputs = [
+          pkgs.age
+          pkgs.python3
+          pkgs.restic
+        ];
+      }
+      ''
+        python ${./portable-state.py} ${../tools/portable/sh1m3ji_portable.py}
+        touch "$out"
+      '';
   power-modes =
     pkgs.runCommand "power-modes-check"
       {
@@ -36,4 +55,12 @@
           ${../home/rin/modules/desktop/eco-mode.sh}
         touch "$out"
       '';
+}
+# Exercise the CI-built Lanzaboote download before its pin is committed.
+// pkgs.lib.optionalAttrs (pkgs ? lzbt) {
+  lanzaboote-package = pkgs.runCommand "lanzaboote-package-check" { } ''
+    ${pkgs.lib.getExe pkgs.lzbt} --help >/dev/null
+    test -s ${pkgs.lzbt}/share/lanzaboote/lanzaboote_stub.efi
+    touch "$out"
+  '';
 }

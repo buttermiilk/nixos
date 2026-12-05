@@ -15,9 +15,27 @@
     "url": "https://github.com/chojs23/concord/releases/download/v2.7.3/concord-x86_64-unknown-linux-gnu.tar.xz",
     "hash": "sha256-pVdYyUzoFfML0CZP3shX02pmfwkMm15xsyaJqYmK6i0="
   },
+  "discord-phoenix": {
+    "version": "0.1.0.2498",
+    "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.1/full.distro",
+    "hash": "sha256-HBLOjhvHxbapC8wt4s+F9R3gOUfHZTjxF+Q3zo+lI9c="
+  },
+  "sunbird": {
+    "version": "2026.12.04.1749-6726c2d",
+    "url": "https://github.com/sunbird-tools/sunbird.git",
+    "rev": "6726c2de36c9c36e42560dcfef2ea8b50223f813",
+    "hash": "sha256-WLA1HbwGGvDfltmXqXrsrU5bqEkV7HW2HVtf8n9Qvho="
+  },
   "tosu": {
     "version": "4.26.3",
     "url": "https://github.com/tosuapp/tosu/releases/download/v4.26.3/tosu-linux-v4.26.3.zip",
     "hash": "sha256-gfN571grBShJe3Fc6Ka/Tg77Vo686EMKeuhCi7ruj4s="
+  },
+  "lanzaboote": {
+    "version": "1.2.0",
+    "owner": "nix-community",
+    "repo": "lanzaboote",
+    "rev": "c1c5edd31802d181c8aa2c71588995d93425d650",
+    "narHash": "sha256-sr4Kfp6yaXUeyKL6n0Y8/ElcR3momIRC20HFc+LF22s="
   }
 }

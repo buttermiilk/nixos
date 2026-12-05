@@ -1,0 +1,78 @@
+{
+  "WPFToggleDarkMode": [
+    {
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+      "name": "AppsUseLightTheme",
+      "on": 0,
+      "off": 1
+    },
+    {
+      "path": "HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+      "name": "SystemUsesLightTheme",
+      "on": 0,
+      "off": 1
+    }
+  ],
+  "WPFToggleLongPaths": [
+    {
+      "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+      "name": "LongPathsEnabled",
+      "on": 1,
+      "off": 0
+    }
+  ],
+  "WPFToggleShowExt": [
+    {
+      "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "HideFileExt",
+      "on": 0,
+      "off": 1
+    }
+  ],
+  "WPFToggleHiddenFiles": [
+    {
+      "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "Hidden",
+      "on": 1,
+      "off": 0
+    }
+  ],
+  "WPFToggleGameMode": [
+    {
+      "path": "HKCU:\\Software\\Microsoft\\GameBar",
+      "name": "AllowAutoGameMode",
+      "on": 1,
+      "off": 0
+    },
+    {
+      "path": "HKCU:\\Software\\Microsoft\\GameBar",
+      "name": "AutoGameModeEnabled",
+      "on": 1,
+      "off": 0
+    }
+  ],
+  "WPFToggleLoginBlur": [
+    {
+      "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+      "name": "DisableAcrylicBackgroundOnLogon",
+      "on": 0,
+      "off": 1
+    }
+  ],
+  "WPFToggleStandbyFix": [
+    {
+      "path": "HKCU:\\SOFTWARE\\Policies\\Microsoft\\Power\\PowerSettings\\f15576e8-98b7-4186-b944-eafa664402d9",
+      "name": "ACSettingIndex",
+      "on": 1,
+      "off": 0
+    }
+  ],
+  "WPFToggleS3Sleep": [
+    {
+      "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Power",
+      "name": "PlatformAoAcOverride",
+      "on": 0,
+      "off": null
+    }
+  ]
+}

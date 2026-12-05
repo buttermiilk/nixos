@@ -77,9 +77,9 @@ set_mode() {
   current_mode=$target
   bar
   case "$target" in
-    eco) notify-send -u low "Eco mode" "On: quiet profile, 30 W cap, VSync retained, brightness ≤ ${brightness_cap}%" ;;
+    eco) notify-send -u low "Eco mode" "On: quiet profile, 20 W cap, VSync retained, brightness ≤ ${brightness_cap}%" ;;
     performance) notify-send -u low "Performance mode" "On: performance profile, firmware CPU power limits restored" ;;
-    normal) notify-send -u low "Power mode" "Balanced profile, 30 W cap" ;;
+    normal) notify-send -u low "Power mode" "Balanced profile, quiet cooling, 20 W cap" ;;
   esac
 }
 

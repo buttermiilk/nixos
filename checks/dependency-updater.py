@@ -136,6 +136,38 @@ class DependencyUpdaterTest(unittest.TestCase):
             self.assertEqual(updater.update_blender(previous), previous)
         self.assertEqual(command.call_count, 1)
 
+    def test_lanzaboote_pins_peeled_release_revision_and_nar_hash(self):
+        response = io.BytesIO(json.dumps({"tag_name": "v1.2.0", "prerelease": False}).encode())
+        refs = f"{'a' * 40}\trefs/tags/v1.2.0\n{'b' * 40}\trefs/tags/v1.2.0^{{}}\n"
+        fetched = json.dumps({"hash": "sha256-tree", "locked": {"rev": "b" * 40}})
+        with patch.object(updater, "urlopen", return_value=response), \
+             patch.object(updater.subprocess, "check_output", side_effect=[refs, fetched]) as command:
+            result = updater.update_lanzaboote({"version": "1.1.0", "rev": "c" * 40})
+        self.assertEqual(result, {"version": "1.2.0", "owner": "nix-community", "repo": "lanzaboote",
+                                  "rev": "b" * 40, "narHash": "sha256-tree"})
+        self.assertEqual(command.call_args_list[1].args[0][:3], ["nix", "flake", "prefetch"])
+
+    def test_lanzaboote_rejects_prereleases_and_mismatched_prefetch(self):
+        response = io.BytesIO(json.dumps({"tag_name": "v1.3.0", "prerelease": True}).encode())
+        with patch.object(updater, "urlopen", return_value=response), self.assertRaises(ValueError):
+            updater.update_lanzaboote({})
+        response = io.BytesIO(json.dumps({"tag_name": "v1.2.0"}).encode())
+        refs = f"{'b' * 40}\trefs/tags/v1.2.0\n"
+        fetched = json.dumps({"hash": "sha256-tree", "locked": {"rev": "d" * 40}})
+        with patch.object(updater, "urlopen", return_value=response), \
+             patch.object(updater.subprocess, "check_output", side_effect=[refs, fetched]), \
+             self.assertRaises(ValueError):
+            updater.update_lanzaboote({})
+
+    def test_lanzaboote_unchanged_release_does_not_prefetch(self):
+        response = io.BytesIO(json.dumps({"tag_name": "v1.2.0"}).encode())
+        previous = {"version": "1.2.0", "rev": "b" * 40, "narHash": "sha256-tree"}
+        with patch.object(updater, "urlopen", return_value=response), \
+             patch.object(updater.subprocess, "check_output",
+                          return_value=f"{'b' * 40}\trefs/tags/v1.2.0\n") as command:
+            self.assertIs(updater.update_lanzaboote(previous), previous)
+        self.assertEqual(command.call_count, 1)
+
     def test_upstream_failure_preserves_previous_pins(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

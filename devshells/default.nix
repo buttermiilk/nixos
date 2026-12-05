@@ -17,6 +17,8 @@
       dpkg
       git
       python3
+      awscli2
+      patchelf
     ];
   };
 

@@ -57,7 +57,9 @@ in
   systemd.services.power-limit = {
     description = "Apply CPU package power cap for the selected mode";
     wantedBy = [
-      "multi-user.target"
+      # TLP starts after multi-user.target. Pulling this service in from that
+      # target while ordering it after TLP creates a cycle and skips TLP.
+      "tlp.service"
       "post-resume.target"
     ];
     after = [

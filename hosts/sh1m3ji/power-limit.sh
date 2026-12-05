@@ -4,7 +4,7 @@ set -euo pipefail
 action="${1:-apply}"
 state_dir=/run/power-limit
 zones=(/sys/class/powercap/intel-rapl:0 /sys/class/powercap/intel-rapl-mmio:0)
-ceiling_uw=30000000
+ceiling_uw=20000000
 
 mkdir -p "$state_dir"
 exec 9>"$state_dir/lock"
@@ -88,6 +88,26 @@ restore() {
   done
 }
 
+reconcile_profile() {
+  local profile thermal status current_thermal=""
+  case "$mode" in
+    normal) profile=balanced; thermal=quiet ;;
+    eco) profile=power-saver; thermal=quiet ;;
+    performance) profile=performance; thermal=performance ;;
+    *) echo "Invalid saved power mode: $mode" >&2; return 1 ;;
+  esac
+  status=$(LC_ALL=C tlp-stat -s)
+  if [[ -r /sys/firmware/acpi/platform_profile ]]; then
+    current_thermal=$(</sys/firmware/acpi/platform_profile)
+  fi
+  # Reapply only on drift: restarting TLP every timer tick would repeatedly
+  # reconfigure unrelated devices. Also detect firmware profile resets on resume.
+  if [[ ! "$status" =~ TLP[[:space:]]profile[[:space:]]*=[[:space:]]$profile/ ]] ||
+     [[ -n "$current_thermal" && "$current_thermal" != "$thermal" ]]; then
+    tlp "$profile"
+  fi
+}
+
 rollback() {
   trap - ERR
   save_mode normal
@@ -109,6 +129,10 @@ case "$action" in
   apply)
     mode=normal
     [[ ! -r "$state_dir/mode" ]] || read -r mode <"$state_dir/mode"
+    if ! reconcile_profile; then
+      [[ "$mode" == performance ]] || cap
+      exit 1
+    fi
     # In performance mode firmware and thermald own the limits.
     [[ "$mode" == performance ]] || cap
     ;;

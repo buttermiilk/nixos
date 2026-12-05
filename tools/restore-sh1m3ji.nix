@@ -1,5 +1,6 @@
 {
   age,
+  backupSecretsFile,
   coreutils,
   defaultSecretsFile,
   gnutar,
@@ -8,6 +9,7 @@
   manifest,
   rclone,
   restic,
+  sh1m3ji-portable,
   sops,
   util-linux,
   writeShellApplication,
@@ -23,11 +25,13 @@ writeShellApplication {
     jq
     rclone
     restic
+    sh1m3ji-portable
     sops
     util-linux
   ];
   runtimeEnv = {
     SH1M3JI_DEFAULT_SECRETS_FILE = toString defaultSecretsFile;
+    SH1M3JI_BACKUP_SECRETS_FILE = "${backupSecretsFile}";
     SH1M3JI_RESTIC_REPOSITORY = manifest.repository;
     SH1M3JI_RESTIC_HOSTNAME = manifest.hostname;
     SH1M3JI_RCLONE_PROGRAM = lib.getExe rclone;

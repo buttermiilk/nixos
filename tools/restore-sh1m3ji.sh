@@ -8,7 +8,12 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: restore-sh1m3ji --target /mnt --age-key KEY [options]
+Usage: restore-sh1m3ji --target /mnt [--age-key KEY] [options]
+
+Without --age-key, the recovery key is looked up on mounted drives at
+"Machine Backup Files/sh1m3ji-age-pq-recovery.txt[.age]" and unlocked.
+After the NixOS snapshot, portable items (see secrets/backup.yaml) that a
+Windows snapshot holds in a newer version are restored on top.
 
 Options:
   --secrets-file FILE   Encrypted SOPS file packaged by the flake by default
@@ -53,8 +58,8 @@ if [[ $EUID -ne 0 ]]; then
   exit 1
 fi
 
-if [[ -z "$target" || -z "$age_key" ]]; then
-  echo "restore: --target and --age-key are required" >&2
+if [[ -z "$target" ]]; then
+  echo "restore: --target is required" >&2
   usage >&2
   exit 2
 fi
@@ -70,12 +75,18 @@ if ! mountpoint --quiet -- "$target/home"; then
   exit 1
 fi
 
-age_key=$(realpath -e -- "$age_key")
 secrets_file=$(realpath -e -- "$secrets_file")
 
 runtime_dir=$(mktemp -d /run/restore-sh1m3ji.XXXXXXXX)
 chmod 0700 "$runtime_dir"
 trap 'rm -rf -- "$runtime_dir"' EXIT HUP INT TERM
+
+if [[ -n "$age_key" ]]; then
+  age_key=$(realpath -e -- "$age_key")
+else
+  age_key="$runtime_dir/age-key"
+  sh1m3ji-portable find-key --secrets-file "$secrets_file" --output "$age_key" >/dev/null
+fi
 
 extract_secret() {
   local expression=$1
@@ -221,3 +232,28 @@ if ! $dry_run; then
     exit 1
   fi
 fi
+
+# Portable items: take a Windows copy when it is newer than this snapshot.
+portable_manifest="$runtime_dir/portable.json"
+if ! portable_error=$(SOPS_AGE_KEY_FILE="$age_key" sops decrypt --extract '["portable"]' \
+  --output-type json "$SH1M3JI_BACKUP_SECRETS_FILE" 2>&1 >"$portable_manifest"); then
+  echo "restore: no portable manifest, skipping Windows items: ${portable_error##*$'\n'}" >&2
+  exit 0
+fi
+if [[ "$(jq -r '.hosts.linux' "$portable_manifest")" != "$SH1M3JI_RESTIC_HOSTNAME" ]]; then
+  echo "restore: portable manifest names a different Linux host" >&2
+  exit 1
+fi
+portable_args=(
+  restore --os linux
+  --manifest "$portable_manifest"
+  --home "$target$(jq -er '.linuxHome' "$portable_manifest")"
+  --base-snapshot "$snapshot_id"
+  --restic-option "rclone.program=$SH1M3JI_RCLONE_PROGRAM"
+)
+if $dry_run; then
+  portable_args+=(--dry-run)
+fi
+echo "restore: portable items"
+RESTIC_REPOSITORY="$SH1M3JI_RESTIC_REPOSITORY" RESTIC_PASSWORD_FILE="$restic_password" \
+  sh1m3ji-portable "${portable_args[@]}"

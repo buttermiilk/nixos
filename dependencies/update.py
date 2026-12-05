@@ -17,6 +17,7 @@ MONITASK_REPOSITORY = "https://deskcap.blob.core.windows.net/deployment/Linux/de
 MONITASK_INDEX = MONITASK_REPOSITORY + "dists/bionic/main/binary-amd64/Packages"
 BLENDER_REPOSITORY = "https://projects.blender.org/lab/blender_mcp.git"
 BLENDER_RELEASE = "https://projects.blender.org/api/v1/repos/lab/blender_mcp/releases/latest"
+LANZABOOTE_OWNER, LANZABOOTE_REPO = "nix-community", "lanzaboote"
 
 
 def run(*args):
@@ -135,11 +136,43 @@ def update_blender(previous):
             "rev": revision, "hash": fetched["hash"]}
 
 
+def update_lanzaboote(previous):
+    """Pin the latest stable release as a locked GitHub tree for builtins.fetchTree."""
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "nixConfig-dependency-updater"}
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    repository = f"{LANZABOOTE_OWNER}/{LANZABOOTE_REPO}"
+    request = Request(f"https://api.github.com/repos/{repository}/releases/latest", headers=headers)
+    with urlopen(request, timeout=60) as response:
+        release = json.load(response)
+    tag = release["tag_name"]
+    match = re.fullmatch(r"v([0-9]+\.[0-9]+\.[0-9]+)", tag)
+    if not match or release.get("draft") or release.get("prerelease"):
+        raise ValueError("Expected a stable Lanzaboote release")
+    refs = subprocess.check_output(
+        ["git", "ls-remote", "--tags", f"https://github.com/{repository}",
+         f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}"], text=True,
+    )
+    revision = resolve_tag_revision(refs, tag)
+    if previous.get("version") == match[1] and previous.get("rev") == revision:
+        return previous
+    fetched = json.loads(subprocess.check_output(
+        ["nix", "flake", "prefetch", "--json", f"github:{repository}/{revision}"], text=True,
+    ))
+    if fetched.get("locked", {}).get("rev") != revision:
+        raise ValueError("Prefetched Lanzaboote revision differs from the release tag")
+    if not fetched.get("hash", "").startswith("sha256-"):
+        raise ValueError("Lanzaboote prefetch returned no SHA-256 NAR hash")
+    return {"version": match[1], "owner": LANZABOOTE_OWNER, "repo": LANZABOOTE_REPO,
+            "rev": revision, "narHash": fetched["hash"]}
+
+
 def update_upstream(names, github=None):
     path = ROOT / "dependencies/upstream.json"
     sources = json.loads(path.read_text())
     updated = dict(sources)
-    handlers = {"monitask": update_monitask, "blender-mcp": update_blender}
+    handlers = {"monitask": update_monitask, "blender-mcp": update_blender, "lanzaboote": update_lanzaboote}
     github = github or {}
     for name in names:
         if name in github:
