@@ -13,5 +13,14 @@
     "version": "1",
     "url": "https://nixos.mewo.eu.org/neuro-sama-cursor-r1.tar.xz",
     "hash": "sha256-/rzK5eus3QE8AeV1jXzlMkEjS57K+cjybtKH7zfkQeQ="
+  },
+  "lanzaboote": {
+    "version": "1.2.0",
+    "rev": "c1c5edd31802d181c8aa2c71588995d93425d650",
+    "buildId": "bc414f0954b5cdb8a6fe4caa895bf27ae6fad60436e08a80d6891daecfd95b34",
+    "url": "https://nixos.mewo.eu.org/lanzaboote/lanzaboote-1.2.0-bc414f0954b5cdb8-x86_64-linux.tar.xz",
+    "hash": "sha256-6Kjc8UZ7XHrELQH4l/sa8jstixKFZQObDW0/WEOhaIo=",
+    "sourceUrl": "https://nixos.mewo.eu.org/lanzaboote/lanzaboote-1.2.0-bc414f0954b5cdb8-x86_64-linux-source.tar.xz",
+    "sourceHash": "sha256-7VfiaJ07QcnWTrIV5IuSCixmLLi+y8qiZCCaV0NvXT4="
   }
 }
