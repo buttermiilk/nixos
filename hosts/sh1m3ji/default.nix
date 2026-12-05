@@ -27,7 +27,10 @@
 
   sh1m3ji.secureBoot.enable = true;
 
-  boot.initrd.systemd.emergencyAccess = true;
+  # this opens a root shell with no password if early boot fails
+  # a broken early boot would mean a live USB as the fallback instead of that shell, though
+  # it needs to be off for tpm unlock at some point
+  boot.initrd.systemd.emergencyAccess = false;
 
   boot.kernelParams = [ "systemd.machine_id=firmware" ];
 
