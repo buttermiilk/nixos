@@ -18,7 +18,11 @@ in
   config = lib.mkMerge [
     {
       # sbctl and Lanzaboote read the same persisted key bundle.
-      environment.systemPackages = [ pkgs.sbctl ];
+      # chattr (e2fsprogs) lifts the kernel's immutable flag on efivars before enrolling.
+      environment.systemPackages = [
+        pkgs.sbctl
+        pkgs.e2fsprogs
+      ];
       environment.etc."sbctl/sbctl.conf".source = (pkgs.formats.yaml { }).generate "sbctl.conf" {
         keydir = "${pkiBundle}/keys";
         guid = "${pkiBundle}/GUID";

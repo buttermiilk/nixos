@@ -25,6 +25,8 @@
   boot.loader.efi.canTouchEfiVariables = true;
   services.bootvine.enable = true;
 
+  sh1m3ji.secureBoot.enable = true;
+
   boot.initrd.systemd.emergencyAccess = true;
 
   boot.kernelParams = [ "systemd.machine_id=firmware" ];
