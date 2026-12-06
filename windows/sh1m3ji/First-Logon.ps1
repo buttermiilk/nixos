@@ -8,53 +8,6 @@ $state = Join-Path $env:LOCALAPPDATA 'RinSetup'
 $null = New-Item -ItemType Directory -Path $state -Force
 Start-Transcript -LiteralPath "$state\setup.log" -Append | Out-Null
 
-function Find-RestoreMedia {
-    Get-PSDrive -PSProvider FileSystem | ForEach-Object {
-        foreach ($relative in 'RinRestore', 'Machine Backup Files\Some States\backs\RinRestore') {
-            $candidate = Join-Path $_.Root $relative
-            if (Test-Path -LiteralPath "$candidate\rin-restore.json" -PathType Leaf) {
-                $candidate
-            }
-        }
-    }
-}
-
-function Find-IdentityPayload([string]$restoreSource) {
-    $candidates = @()
-    foreach ($fileName in 'rin-identities.tar.age', 'rin-identities.zip.age') {
-        if ($restoreSource) {
-            $candidates += (Join-Path $restoreSource $fileName)
-        }
-        Get-PSDrive -PSProvider FileSystem | ForEach-Object {
-            $candidates += (Join-Path $_.Root "RinRestore\$fileName")
-            $candidates += (Join-Path $_.Root $fileName)
-            $candidates += (Join-Path $_.Root "Machine Backup Files\$fileName")
-            $candidates += (Join-Path $_.Root "Machine Backup Files\Some States\$fileName")
-            $installMedia = Join-Path $_.Root 'RinSetup'
-            if (Test-Path -LiteralPath "$installMedia\install-media.tag" -PathType Leaf) {
-                $candidates += (Join-Path $installMedia $fileName)
-            }
-        }
-        $candidates += (Join-Path $PSScriptRoot $fileName)
-    }
-    $candidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
-}
-
-function Restore-ExtraStatesFromMedia {
-    Get-PSDrive -PSProvider FileSystem | ForEach-Object {
-        $someStates = Join-Path $_.Root 'Machine Backup Files\Some States'
-        if (-not (Test-Path -LiteralPath $someStates -PathType Container)) { return }
-        foreach ($dotDir in '.codex', '.claude', '.fly') {
-            $from = Join-Path $someStates $dotDir
-            if (-not (Test-Path -LiteralPath $from -PathType Container)) { continue }
-            $to = Join-Path $env:USERPROFILE $dotDir
-            Write-Host "Restoring $dotDir from $from to $to"
-            & robocopy.exe $from $to /E /COPY:DAT /DCOPY:DAT /XJ /XC /XN /XO /XF *.lock /R:1 /W:1 /NFL /NDL
-            if ($LASTEXITCODE -ge 8) { throw "Restore failed for $dotDir with robocopy code $LASTEXITCODE." }
-        }
-    }
-}
-
 try {
     if (-not $RestoreOnly -and -not (Test-Path -LiteralPath "$state\password-changed")) {
         Write-Host 'Replace the temporary ISO password for Rin. Windows will ask you to type the new password twice.'
@@ -91,46 +44,15 @@ try {
         }
     }
 
-    $sources = @(Find-RestoreMedia)
-    if ($sources.Count -eq 0 -and -not (Find-IdentityPayload)) {
-        $answer = Read-Host 'Connect the restore drive, then press Enter. Type skip to continue without it'
-        if ($answer -ne 'skip') {
-            $sources = @(Find-RestoreMedia)
-            if ($sources.Count -eq 0) { Write-Warning 'Restore media is still missing. Run this script again with -RestoreOnly after connecting it.' }
-        }
-    }
-    if ($sources.Count -gt 1) { throw 'Connect only the restore drive you want to import from.' }
-    $source = if ($sources.Count -eq 1) { $sources[0] } else { $null }
-    if ($source) {
-        $manifest = Get-Content -LiteralPath "$source\rin-restore.json" -Raw | ConvertFrom-Json
-        if ($manifest.version -ne 1 -or $manifest.snapshot -notmatch '^[0-9a-f]{64}$') {
-            throw 'The restore manifest is invalid.'
-        }
-        $folders = Get-Content -LiteralPath "$PSScriptRoot\restore-folders.json" -Raw | ConvertFrom-Json
-        foreach ($folder in $folders.PSObject.Properties) {
-            if ($folder.Name -notin $manifest.folders) { continue }
-            $from = Join-Path $source $folder.Name
-            if (-not (Test-Path -LiteralPath $from -PathType Container)) { throw "Restore media is missing $($folder.Name)." }
-            $destination = [Environment]::GetFolderPath($folder.Value, [Environment+SpecialFolderOption]::Create)
-            if (-not $destination) { throw "Windows could not resolve $($folder.Name)." }
-            Write-Host "Restoring $($folder.Name) to $destination"
-            & robocopy.exe $from $destination /E /COPY:DAT /DCOPY:DAT /XJ /XC /XN /XO /R:1 /W:1 /NFL /NDL
-            if ($LASTEXITCODE -ge 8) { throw "Restore failed for $($folder.Name) with robocopy code $LASTEXITCODE." }
-        }
-    }
-    Restore-ExtraStatesFromMedia
-
-    $identityPayload = Find-IdentityPayload $source
-    if ($identityPayload -and -not (Test-Path -LiteralPath "$state\identities-restored")) {
-        $answer = Read-Host 'Press Enter to type your passphrase and restore Documents, Downloads, Videos, Codex, Claude, SSH, PGP, and Git state (or type skip)'
-        if ($answer -ne 'skip') {
-            try {
-                if (-not $RestoreOnly) { & "$PSScriptRoot\Install-Apps.ps1" -RestorePrerequisitesOnly }
-                & "$PSScriptRoot\Restore-Identities.ps1" -Payload $identityPayload
-                $null = New-Item -ItemType File -Path "$state\identities-restored"
-            } catch {
-                Write-Warning "Identity restore needs another attempt: $($_.Exception.GetBaseException().Message)"
-            }
+    # Restore the portable items from the backup; the recovery key must be on a connected drive.
+    $portableTools = Join-Path $env:ProgramFiles 'RinSetup\Backup'
+    if (-not (Test-Path -LiteralPath "$state\portable-restored")) {
+        & "$PSScriptRoot\Install-Apps.ps1" -RestorePrerequisitesOnly
+        & "$portableTools\Restore-Portable.ps1" -Tools $portableTools
+        if ($LASTEXITCODE -eq 0) {
+            $null = New-Item -ItemType File -Path "$state\portable-restored" -Force
+        } elseif (-not $RestoreOnly) {
+            Write-Warning 'The restore was skipped. Connect the recovery key drive and run First-Logon.ps1 -RestoreOnly later.'
         }
     }
 
@@ -182,6 +104,13 @@ try {
             Start-Process -FilePath $oosu
             New-Item -ItemType File -Path "$state\oosu-opened" -Force | Out-Null
         }
+    }
+    # From here on, the declared settings (generated from Nix) are kept in place at sign-in and daily.
+    $stateTools = Join-Path $env:ProgramFiles 'RinSetup\State'
+    if (-not $RestoreOnly -and $winUtilExit -eq 0 -and (Test-Path -LiteralPath "$stateTools\Register-Settings.ps1") -and
+        -not (Test-Path -LiteralPath "$state\settings-registered")) {
+        & "$stateTools\Register-Settings.ps1" -Tools $stateTools
+        New-Item -ItemType File -Path "$state\settings-registered" -Force | Out-Null
     }
     if ($winUtilExit -ne 0) { throw "WinUtil exited with code $winUtilExit. Review the log and run this script to retry." }
     if ($appError) { throw $appError }

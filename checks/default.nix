@@ -2,6 +2,7 @@
   pkgs,
   manifest,
   host,
+  windowsState,
 }:
 
 {
@@ -26,6 +27,25 @@
         python ${./lanzaboote-publisher.py} ${../dependencies/publish-lanzaboote.py}
         touch "$out"
       '';
+  # The committed Windows desired state matches what Nix derives from the host.
+  windows-desired-state = pkgs.runCommand "windows-desired-state-check" { } ''
+    if ! diff -u ${../windows/sh1m3ji/state/desired-state.json} ${windowsState}; then
+      echo "windows/sh1m3ji/state/desired-state.json is stale: run nix run .#update-windows-state" >&2
+      exit 1
+    fi
+    touch "$out"
+  '';
+  windows-state = pkgs.runCommand "windows-state-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+    python ${./windows-state.py} ${../windows/sh1m3ji/state}
+    touch "$out"
+  '';
+  # Windows backs up to the same repository as NixOS.
+  windows-backup-settings =
+    let
+      settings = builtins.fromJSON (builtins.readFile ../windows/sh1m3ji/backup-settings.json);
+    in
+    assert settings.repository == manifest.repository;
+    pkgs.runCommand "windows-backup-settings-check" { } "touch $out";
   portable-state =
     pkgs.runCommand "portable-state-check"
       {

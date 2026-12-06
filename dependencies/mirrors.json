@@ -21,6 +21,7 @@
     "url": "https://nixos.mewo.eu.org/lanzaboote/lanzaboote-1.2.0-bc414f0954b5cdb8-x86_64-linux.tar.xz",
     "hash": "sha256-6Kjc8UZ7XHrELQH4l/sa8jstixKFZQObDW0/WEOhaIo=",
     "sourceUrl": "https://nixos.mewo.eu.org/lanzaboote/lanzaboote-1.2.0-bc414f0954b5cdb8-x86_64-linux-source.tar.xz",
-    "sourceHash": "sha256-7VfiaJ07QcnWTrIV5IuSCixmLLi+y8qiZCCaV0NvXT4="
+    "sourceHash": "sha256-7VfiaJ07QcnWTrIV5IuSCixmLLi+y8qiZCCaV0NvXT4=",
+    "published": "2026-12-05"
   }
 }

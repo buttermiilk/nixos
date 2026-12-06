@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check publication ordering, immutable pins, and the local no-compile guard."""
 
+from datetime import date
 import importlib.util
 import json
 import os
@@ -109,11 +110,50 @@ class PublisherTest(unittest.TestCase):
             path.write_text(json.dumps(original))
             with patch.object(publisher, "ROOT", root), \
                  patch.object(publisher, "configuration", return_value=self.config), \
+                 patch.object(publisher, "rebuild_not_due", return_value=None), \
                  patch.object(publisher, "build_id", return_value="c" * 64), \
                  patch.object(publisher, "publish", side_effect=ValueError("public download failed")):
                 with self.assertRaises(ValueError):
                     publisher.main()
             self.assertEqual(json.loads(path.read_text()), original)
+
+    def run_main(self, previous, due):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "dependencies").mkdir()
+            (root / "dependencies/upstream.json").write_text(json.dumps({"lanzaboote": self.source}))
+            (root / "dependencies/mirrors.json").write_text(json.dumps({"lanzaboote": previous}))
+            with patch.object(publisher, "ROOT", root), \
+                 patch.object(publisher, "configuration", return_value=self.config), \
+                 patch.object(publisher, "rebuild_not_due", return_value=due), \
+                 patch.object(publisher, "build_id", return_value="d" * 64), \
+                 patch.object(publisher, "publish", return_value=dict(previous, buildId="d" * 64)) as build:
+                publisher.main()
+            return build, json.loads((root / "dependencies/mirrors.json").read_text())["lanzaboote"]
+
+    def test_same_release_is_not_rebuilt_within_the_interval(self):
+        previous = {"rev": self.source["rev"], "buildId": "c" * 64, "published": "2026-12-05"}
+        build, pin = self.run_main(previous, date(2027, 1, 4))
+        build.assert_not_called()
+        self.assertEqual(pin, previous)
+        build, pin = self.run_main(previous, None)
+        build.assert_called_once()
+        self.assertEqual(pin["buildId"], "d" * 64)
+
+    def test_a_different_release_is_always_built_to_match_the_module(self):
+        previous = {"rev": "a" * 40, "buildId": "c" * 64, "published": "2026-12-05"}
+        build, _ = self.run_main(previous, date(2027, 1, 4))
+        build.assert_called_once()
+
+    def test_new_pins_record_their_publication_date(self):
+        with tempfile.TemporaryDirectory() as directory:
+            binary, source = Path(directory) / "binary.tar.xz", Path(directory) / "source.tar.xz"
+            binary.write_bytes(b"binary")
+            source.write_bytes(b"source")
+            with patch.object(publisher, "prepare_archives", return_value=(binary, source)), \
+                 patch.object(publisher.subprocess, "run"), patch.object(publisher, "verify_download"):
+                result = publisher.publish(self.config, self.source, "c" * 64, {})
+        self.assertEqual(result["published"], date.today().isoformat())
 
     def test_archive_is_reproducible_and_has_no_machine_ownership_or_timestamps(self):
         with tempfile.TemporaryDirectory() as directory:

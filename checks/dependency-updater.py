@@ -2,6 +2,7 @@
 """Exercise update selection and mirror validation without network or Nix writes."""
 
 import copy
+from datetime import date
 import importlib.util
 import io
 import json
@@ -24,6 +25,11 @@ class DependencyUpdaterTest(unittest.TestCase):
                    "hash": "sha256-" + "A" * 43 + "="}
             for name in ("taiko-editor",)
         }
+        # The real catalog's Lanzaboote interval must not leak into unrelated tests.
+        self.rebuild_not_due = updater.rebuild_not_due
+        interval = patch.object(updater, "rebuild_not_due", return_value=None)
+        interval.start()
+        self.addCleanup(interval.stop)
 
     def read(self, manifest):
         response = io.BytesIO(json.dumps(manifest).encode())
@@ -167,6 +173,72 @@ class DependencyUpdaterTest(unittest.TestCase):
                           return_value=f"{'b' * 40}\trefs/tags/v1.2.0\n") as command:
             self.assertIs(updater.update_lanzaboote(previous), previous)
         self.assertEqual(command.call_count, 1)
+
+    def interval_root(self, directory, published):
+        root = Path(directory)
+        (root / "dependencies").mkdir()
+        (root / "dependencies/update-policy.json").write_text(json.dumps({"rebuild-interval-days": {"lanzaboote": 30}}))
+        (root / "dependencies/mirrors.json").write_text(json.dumps({"lanzaboote": {"published": published}}))
+        return root
+
+    def test_rebuild_interval_counts_from_publication_and_can_be_waived(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.interval_root(directory, "2026-12-05")
+            due = self.rebuild_not_due
+            with patch.object(updater, "ROOT", root), patch.dict(updater.os.environ, {"IGNORE_REBUILD_INTERVAL": ""}):
+                self.assertEqual(due("lanzaboote", date(2026, 12, 6)), date(2027, 1, 4))
+                self.assertIsNone(due("lanzaboote", date(2027, 1, 4)))
+                self.assertIsNone(due("taiko-editor", date(2026, 12, 6)))
+                with patch.dict(updater.os.environ, {"IGNORE_REBUILD_INTERVAL": "true"}):
+                    self.assertIsNone(due("lanzaboote", date(2026, 12, 6)))
+
+    def test_lanzaboote_release_waits_for_the_rebuild_interval_without_network(self):
+        previous = {"version": "1.2.0", "rev": "b" * 40, "narHash": "sha256-tree"}
+        with patch.object(updater, "rebuild_not_due", return_value=date(2027, 1, 4)), \
+             patch.object(updater, "urlopen") as network, \
+             patch.object(updater.subprocess, "check_output") as command:
+            self.assertIs(updater.update_lanzaboote(previous), previous)
+        network.assert_not_called()
+        command.assert_not_called()
+
+    def windows_release(self, repo, version):
+        names = {"restic/restic": f"restic_{version}_windows_amd64.zip",
+                 "rclone/rclone": f"rclone-v{version}-windows-amd64.zip",
+                 "getsops/sops": f"sops-v{version}.amd64.exe",
+                 "FiloSottile/age": f"age-v{version}-windows-amd64.zip"}
+        name = names[repo]
+        return {"prerelease": False, "assets": [
+            {"name": name, "state": "uploaded", "digest": "sha256:" + "e" * 64,
+             "browser_download_url": f"https://github.com/{repo}/releases/download/v{version}/{name}"},
+            {"name": name + ".sig", "state": "uploaded", "digest": "sha256:" + "f" * 64,
+             "browser_download_url": "https://example.invalid/"}]}
+
+    def test_windows_tools_follow_nixpkgs_versions_and_published_digests(self):
+        versions = {"restic": "0.20.0", "rclone": "1.76.0", "sops": "3.13.3", "age": "1.3.2"}
+        requested = []
+
+        def fake_urlopen(request, timeout):
+            repo, tag = request.full_url.split("/repos/")[1].split("/releases/tags/v")
+            requested.append(repo)
+            return io.BytesIO(json.dumps(self.windows_release(repo, tag)).encode())
+
+        previous = {"age": {"version": "1.3.2", "url": "kept", "sha256": "d" * 64}}
+        with patch.object(updater, "nixpkgs_version", side_effect=lambda name: versions[name]), \
+             patch.object(updater, "urlopen", side_effect=fake_urlopen):
+            pins = updater.update_windows_backup_tools(previous)
+        self.assertEqual(pins["age"], previous["age"])
+        self.assertNotIn("FiloSottile/age", requested)
+        self.assertEqual(pins["restic"]["sha256"], "e" * 64)
+        self.assertEqual(pins["sops"]["url"],
+                         "https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.amd64.exe")
+
+    def test_windows_tools_require_a_published_digest(self):
+        release = self.windows_release("restic/restic", "0.20.0")
+        release["assets"][0]["digest"] = None
+        with patch.object(updater, "nixpkgs_version", return_value="0.20.0"), \
+             patch.object(updater, "urlopen", return_value=io.BytesIO(json.dumps(release).encode())), \
+             self.assertRaises(ValueError):
+            updater.update_windows_backup_tools({})
 
     def test_upstream_failure_preserves_previous_pins(self):
         with tempfile.TemporaryDirectory() as directory:

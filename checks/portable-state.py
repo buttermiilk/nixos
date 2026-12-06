@@ -233,6 +233,53 @@ def test_restore(work, env):
     check((documents / "Dev/p/src/a.rs").read_text() == "old source\n", "Linux copy incomplete")
     check(not (documents / "new.txt").exists(), "stale Windows file kept after newer Linux restore")
 
+    # Windows backup: refused before a restore, then indexed so Linux can pick it up.
+    fresh = work / "fresh-windows"
+    write(fresh / "Documents/fresh.txt", "empty install\n")
+    check(run_tool("windows-backup", "--manifest", manifest, "--windows-root", fresh) != 0,
+          "backup of a never-restored install was allowed")
+    check((windows_root / "Profile" / portable.RESTORED_MARKER).exists(), "Windows restore left no marker")
+    write(documents / "Dev/p/target/out.o", "Windows build output\n")
+    write(documents / "from-windows.txt", "edited on Windows\n")
+    check(run_tool("windows-backup", "--manifest", manifest, "--windows-root", windows_root) == 0,
+          "Windows backup failed")
+    latest = json.loads(restic(env, "snapshots", "--json", "--host", "sh1m3ji-windows", "--latest", "1"))[-1]
+    check(f"profile:{(windows_root / 'Profile').resolve()}" in latest["tags"], f"profile tag missing: {latest['tags']}")
+    listing = restic(env, "ls", latest["id"])
+    check("from-windows.txt" in listing, "Windows backup missed a Documents file")
+    check("out.o" not in listing, "Windows backup included an excluded build output")
+    # Profile extras ride along as a safety net; tool state and OneDrive do not.
+    for name in ("Desktop/note.txt", "Music/song.txt", ".cache/blob", "OneDrive/synced.txt"):
+        write(windows_root / "Profile" / name, f"{name}\n")
+    check(run_tool("windows-backup", "--manifest", manifest, "--windows-root", windows_root) == 0,
+          "Windows backup with extras failed")
+    latest = json.loads(restic(env, "snapshots", "--json", "--host", "sh1m3ji-windows", "--latest", "1"))[-1]
+    listing = restic(env, "ls", latest["id"])
+    check("note.txt" in listing and "song.txt" in listing, "profile extras were not backed up")
+    check("blob" not in listing and "synced.txt" not in listing, "dot-folder or OneDrive backed up as an extra")
+    index = json.loads((windows_root / "Profile" / portable.INDEX_RELATIVE).read_text())
+    check(sorted(path.rsplit("/", 1)[1] for path in index["extras"]) == ["Desktop", "Music"],
+          f"unexpected extras: {index['extras']}")
+    check(run_tool("restore", "--os", "linux", "--manifest", manifest, "--home", target,
+                   "--base-snapshot", base) == 0, "Linux restore from the Windows backup failed")
+    check((target / "Documents/from-windows.txt").read_text() == "edited on Windows\n",
+          "Linux did not pick up the Windows backup")
+    check(not (target / "Desktop").exists() and not (target / "Music").exists(), "profile extras restored on Linux")
+    # Names Windows cannot hold were never in its copy; the Linux files must survive the mirror.
+    for name in ("a:b", "CON.txt"):
+        check((target / "Documents" / name).exists(), f"Linux-only name {name} deleted by a Windows restore")
+    check((target / "Documents/link").is_symlink(), "Linux symlink deleted by a Windows restore")
+    # Windows folder metadata is neither carried to Linux nor deleted on Windows.
+    write(documents / "desktop.ini", "[.ShellClassInfo]\n")
+    check(run_tool("windows-backup", "--manifest", manifest, "--windows-root", windows_root) == 0,
+          "second Windows backup failed")
+    latest = json.loads(restic(env, "snapshots", "--json", "--host", "sh1m3ji-windows", "--latest", "1"))[-1]
+    check("desktop.ini" not in restic(env, "ls", latest["id"]), "desktop.ini was backed up")
+    restic(env, "backup", "--host", "sh1m3ji", "--tag", "os:linux", "--time", "2030-01-01 00:00:00", linux_home)
+    check(run_tool("restore", "--os", "windows", "--manifest", manifest, "--home", target,
+                   "--windows-root", windows_root) == 0, "Windows restore over existing metadata failed")
+    check((documents / "desktop.ini").exists(), "Windows restore deleted desktop.ini")
+
 
 def main():
     with tempfile.TemporaryDirectory(prefix="portable-check-") as directory:

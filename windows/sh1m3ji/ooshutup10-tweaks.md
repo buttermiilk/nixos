@@ -26,8 +26,8 @@ Catalog from O&O ShutUp10++ 3.7.1143 (Windows 11).
 - [x] Deny app access to generative AI — current user, recommended (`P083`)
 - [x] Deny app access to presence sensing — machine, recommended (`P084`)
 - [x] Deny app access to presence sensing — current user, recommended (`P085`)
-- [ ] Disable app access to device location — machine, limited (`P056`)
-- [ ] Disable app access to device location — current user, limited (`P057`)
+- [x] Disable app access to device location — machine, limited (`P056`)
+- [x] Disable app access to device location — current user, limited (`P057`)
 - [ ] Disable location override — current user, limited (`P098`)
 - [ ] Disable app access to camera — machine, limited (`P112`)
 - [ ] Disable app access to camera — current user, limited (`P034`)
@@ -139,7 +139,7 @@ Catalog from O&O ShutUp10++ 3.7.1143 (Windows 11).
 - [x] Disable functionality to locate the system — machine, recommended (`L001`)
 - [x] Disable scripting functionality to locate the system — machine, recommended (`L003`)
 - [ ] Disable sensors for locating the system and its orientation — machine, limited (`L004`)
-- [ ] Disable Windows Geolocation Service — machine, limited (`L005`)
+- [x] Disable Windows Geolocation Service — machine, limited (`L005`)
 - [x] Disable Find My Device — machine, recommended (`L008`)
 
 ## Lock Screen

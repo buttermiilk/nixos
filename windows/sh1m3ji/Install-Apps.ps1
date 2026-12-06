@@ -340,7 +340,7 @@ function Install-VisualStudio($app) {
 
 $plan = Get-Content -LiteralPath "$assets\install.json" -Raw | ConvertFrom-Json
 if ($RestorePrerequisitesOnly) {
-    $plan = $plan | Where-Object { $_.id -in 'Git.Git', 'GnuPG.Gpg4win' }
+    $plan = $plan | Where-Object { $_.id -in 'Git.Git', 'GnuPG.Gpg4win', 'Python.Python.3.14' }
 }
 $failures = @()
 foreach ($app in $plan) {

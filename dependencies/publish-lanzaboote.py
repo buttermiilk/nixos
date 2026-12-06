@@ -2,6 +2,7 @@
 """Build Lanzaboote only in GitHub Actions, publish to R2, then pin verified downloads."""
 
 import base64
+from datetime import date, timedelta
 import hashlib
 import json
 import os
@@ -21,6 +22,17 @@ BUILD_EXPRESSION = f"""let
   flake = builtins.getFlake (toString ./.);
 in flake.nixosConfigurations.sh1m3ji.pkgs.callPackage ./{BUILDER} {{ }}
 """
+
+
+def rebuild_not_due(name, today=None):
+    """Date a CI-built mirror may next be rebuilt, or None when it is due (or the interval is waived)."""
+    policy = json.loads((ROOT / "dependencies/update-policy.json").read_text())
+    days = policy.get("rebuild-interval-days", {}).get(name)
+    published = json.loads((ROOT / "dependencies/mirrors.json").read_text()).get(name, {}).get("published")
+    if not days or not published or os.environ.get("IGNORE_REBUILD_INTERVAL") == "true":
+        return None
+    due = date.fromisoformat(published) + timedelta(days=days)
+    return due if (today or date.today()) < due else None
 
 
 def configuration(environ):
@@ -129,7 +141,8 @@ def publish(config, source, identity, previous):
             pins.append((url, checksum))
     return {"version": source["version"], "rev": source["rev"], "buildId": identity,
             "url": pins[0][0], "hash": pins[0][1],
-            "sourceUrl": pins[1][0], "sourceHash": pins[1][1]}
+            "sourceUrl": pins[1][0], "sourceHash": pins[1][1],
+            "published": date.today().isoformat()}
 
 
 def main():
@@ -141,6 +154,11 @@ def main():
     path = ROOT / "dependencies/mirrors.json"
     mirrors = json.loads(path.read_text())
     previous = mirrors.get(NAME, {})
+    due = rebuild_not_due(NAME)
+    if due and previous.get("rev") == source["rev"]:
+        # Same release, newer nixpkgs or builder: the existing binaries stay until the interval ends.
+        print(f"Lanzaboote: reusing the {previous.get('published')} build until {due} (rebuild interval)")
+        return
     updated = publish(config, source, build_id(source), previous)
     if updated != previous:
         mirrors[NAME] = updated

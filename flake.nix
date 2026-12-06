@@ -70,6 +70,10 @@
       pkgs = sh1m3ji.pkgs;
       manifest = import ./hosts/sh1m3ji/backup-manifest.nix;
       sh1m3ji-portable = pkgs.callPackage ./tools/sh1m3ji-portable.nix { };
+      windowsState = import ./windows/sh1m3ji/state {
+        inherit pkgs;
+        host = sh1m3ji;
+      };
       tools = {
         inherit sh1m3ji-portable;
         authorize-google-drive = pkgs.callPackage ./tools/authorize-google-drive.nix { };
@@ -82,6 +86,15 @@
         unlock-recovery-key = pkgs.callPackage ./tools/unlock-recovery-key.nix {
           defaultSecretsFile = ./secrets/secrets.yaml;
           inherit sh1m3ji-portable;
+        };
+        update-windows-state = pkgs.writeShellApplication {
+          name = "update-windows-state";
+          meta.description = "Write the Nix-derived Windows desired state into the repository";
+          text = ''
+            [ -f flake.nix ] && [ -d windows/sh1m3ji/state ] || { echo "run from the repository root" >&2; exit 1; }
+            install -m644 ${windowsState} windows/sh1m3ji/state/desired-state.json
+            echo "updated windows/sh1m3ji/state/desired-state.json"
+          '';
         };
       };
       mkApp = package: {
@@ -104,7 +117,7 @@
       apps.${system} = builtins.mapAttrs (_: mkApp) tools;
       devShells.${system} = import ./devshells { inherit pkgs; };
       checks.${system} = import ./checks {
-        inherit pkgs manifest;
+        inherit pkgs manifest windowsState;
         host = sh1m3ji;
       };
     };

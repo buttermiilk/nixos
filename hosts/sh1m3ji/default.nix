@@ -29,8 +29,13 @@
 
   # this opens a root shell with no password if early boot fails
   # a broken early boot would mean a live USB as the fallback instead of that shell, though
-  # it needs to be off for tpm unlock at some point
+  # it must stay off with tpm unlock: that shell would sit behind an already-unlocked disk
   boot.initrd.systemd.emergencyAccess = false;
+
+  boot.initrd.luks.devices.crypted.crypttabExtraOpts = [
+    "tpm2-device=auto"
+    "tpm2-measure-pcr=yes"
+  ];
 
   boot.kernelParams = [ "systemd.machine_id=firmware" ];
 

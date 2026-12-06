@@ -28,6 +28,7 @@ KEY_RELATIVE = ("Machine Backup Files", "sh1m3ji-age-pq-recovery.txt")
 WRAPPED_SUFFIX = ".age"
 AGE_HEADER = b"age-encryption.org/v1"
 INDEX_RELATIVE = ".sh1m3ji/portable-index.json"
+RESTORED_MARKER = ".sh1m3ji/restored"
 PROFILE_TAG = "profile:"
 WINDOWS_BASES = ("Profile", "Documents", "Downloads", "Pictures", "Videos", "GnuPG")
 ITEM_KEYS = {"id", "linux", "windows", "sops", "exclude", "secret"}
@@ -37,6 +38,7 @@ RESERVED_WINDOWS_NAMES = {"CON", "PRN", "AUX", "NUL"} | {
     f"{prefix}{digit}" for prefix in ("COM", "LPT") for digit in "123456789¹²³"
 }
 INVALID_WINDOWS_CHARACTERS = set('<>:"|?*\\') | {chr(code) for code in range(32)}
+WINDOWS_METADATA = ("desktop.ini", "Thumbs.db")
 
 
 class PortableError(Exception):
@@ -202,7 +204,8 @@ def find_key(args):
     if not set(public) & sops_recipients(args.secrets_file):
         output.unlink()
         raise PortableError(f"{source} is not a recipient of {args.secrets_file}")
-    print(output)
+    if not getattr(args, "quiet", False):
+        print(output)
 
 
 # Restic --------------------------------------------------------------------
@@ -231,8 +234,9 @@ class Restic:
     def json_lines(self, *args):
         return [json.loads(line) for line in self.run(*args).splitlines() if line.startswith("{")]
 
-    def snapshots(self, host):
-        snapshots = json.loads(self.run("snapshots", "--json", "--host", host) or "[]")
+    def snapshots(self, *hosts):
+        arguments = [argument for host in hosts for argument in ("--host", host)]
+        snapshots = json.loads(self.run("snapshots", "--json", *arguments) or "[]")
         for snapshot in snapshots:
             snapshot["_time"] = parse_time(snapshot["time"])
         return sorted(snapshots, key=lambda snapshot: snapshot["_time"], reverse=True)
@@ -246,12 +250,18 @@ class Restic:
             if entry.get("struct_type") == "node" and entry.get("path") in wanted
         }
 
-    def tree(self, snapshot, path):
-        return [
-            entry
-            for entry in self.json_lines("ls", "--json", "--recursive", snapshot, path)
-            if entry.get("struct_type") == "node" and entry.get("path") != path
-        ]
+    def trees(self, snapshot, paths):
+        """Return {path: [nodes below it]} for directories in one snapshot (one listing)."""
+        roots = sorted(set(paths), key=len, reverse=True)
+        found = {path: [] for path in roots}
+        for entry in self.json_lines("ls", "--json", "--recursive", snapshot, *roots):
+            if entry.get("struct_type") != "node":
+                continue
+            for root in roots:
+                if entry.get("path", "").startswith(root + "/"):
+                    found[root].append(entry)
+                    break
+        return found
 
     def dump(self, snapshot, path, destination):
         with open(destination, "wb") as stream:
@@ -369,6 +379,19 @@ def windows_target(item, test_root=None):
     return directory.joinpath(*windows.get("path", "").split("/")) if windows.get("path") else directory
 
 
+def profile_directory(test_root=None):
+    return Path(test_root) / "Profile" if test_root else Path(os.environ["USERPROFILE"])
+
+
+def snapshot_path(path):
+    """The path restic records for a backup source (C:\\Users\\Rin becomes /C/Users/Rin)."""
+    resolved = Path(path).resolve()
+    if os.name == "nt":
+        drive, rest = resolved.drive, resolved.as_posix()[len(resolved.drive):]
+        return f"/{drive.rstrip(':')}{rest}"
+    return resolved.as_posix()
+
+
 def item_target(item, target_os, home, test_root):
     if target_os == "linux":
         return Path(home).joinpath(*item["linux"].split("/")) if "linux" in item else None
@@ -402,7 +425,9 @@ def choose_sources(restic, manifest, items):
     wanted = {item["id"]: f"{manifest['linuxHome']}/{item['linux']}" for item in items if "linux" in item}
     chosen = {}
     pending = dict(wanted)
-    for snapshot in restic.snapshots(manifest["hosts"]["linux"]):
+    hosts = manifest["hosts"]
+    snapshots = restic.snapshots(hosts["linux"], hosts["windows"])
+    for snapshot in (snapshot for snapshot in snapshots if snapshot["hostname"] == hosts["linux"]):
         if not pending:
             break
         found = restic.nodes(snapshot["id"], pending.values())
@@ -411,7 +436,7 @@ def choose_sources(restic, manifest, items):
                 chosen[identifier] = (snapshot, path, found[path])
                 del pending[identifier]
     settled = set()
-    for snapshot in restic.snapshots(manifest["hosts"]["windows"]):
+    for snapshot in (snapshot for snapshot in snapshots if snapshot["hostname"] == hosts["windows"]):
         # Newest first: a Windows source only replaces an older choice.
         open_items = {
             identifier
@@ -456,15 +481,34 @@ def protect_windows(target):
     )
 
 
-def restore_tree(restic, snapshot, path, target, excludes, target_os):
+def local_nodes(root):
+    """The local tree in restic's `ls` shape, for windows_exclusions."""
+    nodes = []
+    for directory, names, files in os.walk(root):
+        for name in names + files:
+            path = Path(directory) / name
+            kind = "symlink" if path.is_symlink() else "dir" if path.is_dir() else "file"
+            nodes.append({"path": path.as_posix(), "type": kind})
+    return nodes
+
+
+def restore_tree(restic, snapshot, path, target, excludes, target_os, origin, tree=None):
     target.mkdir(parents=True, exist_ok=True)
-    patterns = list(excludes)
+    patterns = list(excludes) + list(WINDOWS_METADATA)
     if target_os == "windows":
         separator = os.sep
         patterns = [pattern.replace("/", separator) for pattern in patterns]
-        extra, reasons = windows_exclusions(path, restic.tree(snapshot["id"], path), separator)
+        if tree is None:
+            tree = restic.trees(snapshot["id"], [path])[path]
+        extra, reasons = windows_exclusions(path, tree, separator)
         for relative, reason in reasons.items():
             log(f"  not restoring {relative}: {reason}")
+        patterns += extra
+    elif origin == "windows":
+        # Windows could not hold these, so their absence there is not a deletion: keep them.
+        extra, reasons = windows_exclusions(target.as_posix(), local_nodes(target), "/")
+        for relative, reason in reasons.items():
+            log(f"  keeping local {relative} ({reason})")
         patterns += extra
     with tempfile.TemporaryDirectory(prefix="sh1m3ji-portable-") as directory:
         exclude_file = Path(directory) / "excludes"
@@ -475,16 +519,44 @@ def restore_tree(restic, snapshot, path, target, excludes, target_os):
         )
 
 
-def restore_file(restic, snapshot, path, target):
-    target.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary = tempfile.mkstemp(prefix=f".{target.name}.", dir=target.parent)
-    os.close(descriptor)
-    try:
-        restic.dump(snapshot["id"], path, temporary)
-        os.replace(temporary, target)
-    finally:
-        if os.path.exists(temporary):
-            os.unlink(temporary)
+def staged_path(staging, snapshot_path):
+    """Where `restic restore --target staging` puts a snapshot path (/C/Users/... or /home/...)."""
+    return staging.joinpath(*PurePosixPath(snapshot_path).parts[1:])
+
+
+def restore_files(restic, snapshot, jobs, staging_parent):
+    """Restore single-file items from one snapshot in one run, then move each into place.
+
+    `jobs` is [(snapshot path, target)]; returns {target: error or None}. The staging
+    directory sits beside the targets so the final move is a same-volume rename."""
+    staging_parent.mkdir(parents=True, exist_ok=True)
+    results = {}
+    with tempfile.TemporaryDirectory(prefix=".sh1m3ji-staging-", dir=staging_parent) as directory:
+        staging = Path(directory)
+        includes = staging / ".includes"
+        includes.write_text("".join(f"{path}\n" for path, _ in jobs), encoding="utf-8")
+        try:
+            restic.run("restore", snapshot["id"], "--target", str(staging / "tree"), "--include-file", str(includes))
+        except PortableError as error:
+            return {target: error for _, target in jobs}
+        for path, target in jobs:
+            source = staged_path(staging / "tree", path)
+            try:
+                if not source.is_file():
+                    raise PortableError(f"{path} was not restored")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                try:
+                    os.replace(source, target)
+                except OSError:
+                    shutil.move(str(source), str(target))  # another volume
+                if os.name == "nt":
+                    # A moved file keeps the staging directory's ACL (Python creates it for the
+                    # owner and Administrators only); inherit the destination's like a new file.
+                    subprocess.run(["icacls", str(target), "/reset", "/Q"], check=True, stdout=subprocess.DEVNULL)
+                results[target] = None
+            except (PortableError, OSError) as error:
+                results[target] = error
+    return results
 
 
 def restore_sops_item(args, item, target):
@@ -503,7 +575,9 @@ def restore_sops_item(args, item, target):
 
 def restore(args):
     manifest = load_manifest(args.manifest)
-    restic = Restic(args.restic, args.restic_option, args.no_lock)
+    # Read-only and run while this machine is the only one using the repository, so no
+    # lock files: on Google Drive each lock costs two more round trips per restic run.
+    restic = Restic(args.restic, args.restic_option, no_lock=True)
     items = [item for item in manifest["items"] if item_target(item, args.os, args.home, args.windows_root)]
     base_time = None
     if args.base_snapshot:
@@ -516,10 +590,11 @@ def restore(args):
     if args.os == "linux" and hasattr(os, "geteuid") and os.geteuid() == 0:
         home_stat = Path(args.home).stat()
         owner = (home_stat.st_uid, home_stat.st_gid)
-    failures = 0
+
+    # Plan every item first, then restore with as few restic runs as possible.
+    jobs = []
     for item in items:
         target = item_target(item, args.os, args.home, args.windows_root)
-        secret = item.get("secret", False)
         if "sops" in item:
             print(f"{item['id']:<24} sops        -> {target}")
             if not args.dry_run and restore_sops_item(args, item, target) and not args.windows_root:
@@ -535,27 +610,218 @@ def restore(args):
             print(f"{item['id']:<24} base        (already restored)")
             continue
         print(f"{item['id']:<24} {origin:<7} {snapshot['short_id']} {snapshot['time'][:19]} -> {target}")
-        if args.dry_run:
+        if node["type"] not in ("dir", "file"):
+            log(f"{item['id']}: skipped, snapshot entry is a {node['type']}")
+            continue
+        jobs.append({"item": item, "target": target, "snapshot": snapshot, "path": path,
+                     "type": node["type"], "origin": origin})
+    if args.dry_run:
+        return
+
+    errors = {}
+    by_snapshot = {}
+    for job in jobs:
+        by_snapshot.setdefault(job["snapshot"]["id"], []).append(job)
+    for snapshot_id, group in by_snapshot.items():
+        directories = [job for job in group if job["type"] == "dir"]
+        trees = {}
+        if args.os == "windows" and directories:
+            try:
+                trees = restic.trees(snapshot_id, [job["path"] for job in directories])
+            except PortableError as error:
+                errors.update({job["item"]["id"]: error for job in directories})
+                directories = []
+        for job in directories:
+            try:
+                restore_tree(restic, job["snapshot"], job["path"], job["target"], job["item"].get("exclude", []),
+                             args.os, job["origin"], trees.get(job["path"]))
+            except (PortableError, OSError, subprocess.CalledProcessError) as error:
+                errors[job["item"]["id"]] = error
+        files = [job for job in group if job["type"] == "file"]
+        if files:
+            staging_parent = profile_directory(args.windows_root) if args.os == "windows" else Path(args.home)
+            results = restore_files(restic, files[0]["snapshot"], [(job["path"], job["target"]) for job in files],
+                                    staging_parent)
+            errors.update({job["item"]["id"]: results[job["target"]] for job in files if results[job["target"]]})
+
+    for job in jobs:
+        identifier, target = job["item"]["id"], job["target"]
+        if identifier in errors:
+            log(f"{identifier}: restore failed: {errors[identifier]}")
             continue
         try:
-            if node["type"] == "dir":
-                restore_tree(restic, snapshot, path, target, item.get("exclude", []), args.os)
-            elif node["type"] == "file":
-                restore_file(restic, snapshot, path, target)
-            else:
-                log(f"{item['id']}: skipped, snapshot entry is a {node['type']}")
-                continue
-            if args.os == "linux" and origin == "windows":
-                normalize_linux_modes(target, secret, owner)
+            if args.os == "linux" and job["origin"] == "windows":
+                normalize_linux_modes(target, job["item"].get("secret", False), owner)
             elif args.os == "linux" and owner:
                 os.chown(target, *owner)
-            if args.os == "windows" and secret and not args.windows_root:
+            if args.os == "windows" and job["item"].get("secret", False) and not args.windows_root:
                 protect_windows(target)
-        except (PortableError, OSError, subprocess.CalledProcessError) as error:
-            failures += 1
-            log(f"{item['id']}: restore failed: {error}")
-    if failures:
-        raise PortableError(f"{failures} item(s) failed to restore")
+        except (OSError, subprocess.CalledProcessError) as error:
+            errors[identifier] = error
+            log(f"{identifier}: restore failed: {error}")
+    if errors:
+        raise PortableError(f"{len(errors)} item(s) failed to restore")
+    if args.os == "windows":
+        # The Windows backup refuses to run before this, so an empty fresh
+        # install never becomes the newest copy of an item.
+        marker = profile_directory(args.windows_root) / RESTORED_MARKER
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(datetime.datetime.now(datetime.timezone.utc).isoformat() + "\n", encoding="utf-8")
+
+
+def restrict_to_administrators(path):
+    """Admin-only directory: readable by elevated Rin and SYSTEM, not by a normal session."""
+    path.mkdir(parents=True, exist_ok=True)
+    if os.name == "nt":
+        # Well-known SIDs avoid localized group names.
+        subprocess.run(
+            ["icacls", str(path), "/inheritance:r", "/grant:r", "*S-1-5-32-544:(OI)(CI)F",
+             "*S-1-5-18:(OI)(CI)F", "/Q"],
+            check=True, stdout=subprocess.DEVNULL,
+        )
+    else:
+        os.chmod(path, 0o700)
+
+
+def sops_value(sops, secrets_file, expression, key_file):
+    environment = dict(os.environ, SOPS_AGE_KEY_FILE=str(key_file))
+    return subprocess.run(
+        [sops, "decrypt", "--extract", expression, str(secrets_file)],
+        check=True, capture_output=True, env=environment,
+    ).stdout
+
+
+def windows_setup(args):
+    """First sign-in: unlock the recovery key, store backup credentials, restore portable items."""
+    tools = Path(args.tools)
+    state = Path(args.state)
+    settings = json.loads(Path(args.settings).read_text(encoding="utf-8"))
+    binary = lambda name: str(tools / "bin" / (name + (".exe" if os.name == "nt" else "")))  # noqa: E731
+    secrets_file = tools / "secrets" / "secrets.yaml"
+    backup_file = tools / "secrets" / "backup.yaml"
+    restrict_to_administrators(state)
+    key = state / "recovery.key"
+    try:
+        find_key(argparse.Namespace(
+            search_root=args.search_root, key_file=args.key_file, output=str(key),
+            secrets_file=str(secrets_file), age=binary("age"), age_keygen=binary("age-keygen"), quiet=True,
+        ))
+        sops = binary("sops")
+        manifest = json.loads(subprocess.run(
+            [sops, "decrypt", "--extract", '["portable"]', "--output-type", "json", str(backup_file)],
+            check=True, capture_output=True, env=dict(os.environ, SOPS_AGE_KEY_FILE=str(key)),
+        ).stdout)
+        validate_manifest(manifest)
+        write_private(state / "portable.json", json.dumps(manifest, indent=2).encode())
+        write_private(state / "restic-password", sops_value(sops, secrets_file, '["rin"]["restic-password"]', key))
+        token = sops_value(sops, secrets_file, '["rin"]["google-drive-token"]', key).decode().strip()
+        client_id = sops_value(sops, secrets_file, '["rin"]["google-drive-client-id"]', key).decode().strip()
+        client_secret = sops_value(sops, secrets_file, '["rin"]["google-drive-client-secret"]', key).decode().strip()
+        write_private(state / "rclone.conf", (
+            f"[gdrive]\ntype = drive\nscope = drive\nclient_id = {client_id}\n"
+            f"client_secret = {client_secret}\ntoken = {token}\n"
+        ).encode())
+        repository = args.repository or settings["repository"]
+        write_private(state / "settings.json", json.dumps({"version": 1, "repository": repository}).encode())
+        # restic runs rclone from PATH; this avoids quoting "C:\\Program Files" in rclone.program.
+        os.environ["PATH"] = str(tools / "bin") + os.pathsep + os.environ.get("PATH", "")
+        os.environ.update(
+            RESTIC_REPOSITORY=repository,
+            RESTIC_PASSWORD_FILE=str(state / "restic-password"),
+            RCLONE_CONFIG=str(state / "rclone.conf"),
+            RCLONE_TPSLIMIT="8", RCLONE_TPSLIMIT_BURST="8",
+        )
+        log("backup credentials stored in " + str(state))
+        restore(argparse.Namespace(
+            os="windows", manifest=str(state / "portable.json"), home=None, base_snapshot=None,
+            secrets_file=secrets_file, age_key=key, windows_root=args.windows_root,
+            restic=binary("restic"), restic_option=[],
+            sops=sops, dry_run=args.dry_run, no_lock=args.dry_run,
+        ))
+    finally:
+        if key.exists():
+            key.unlink()
+
+
+def profile_extras(profile, covered):
+    """Visible top-level profile entries no portable item covers (Desktop, Music, new folders).
+
+    They ride along in Windows snapshots as a safety net and are never restored automatically.
+    Hidden/system entries (AppData, NTUSER), dot-entries (tool state, caches), junctions, and
+    OneDrive (already synced) are left out."""
+    covered = [Path(path) for path in covered]
+    hidden = getattr(stat, "FILE_ATTRIBUTE_HIDDEN", 0) | getattr(stat, "FILE_ATTRIBUTE_SYSTEM", 0)
+    reparse = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    extras = []
+    for entry in sorted(profile.iterdir(), key=lambda path: path.name.lower()):
+        attributes = getattr(entry.lstat(), "st_file_attributes", 0)
+        if (entry.name.startswith(".") or entry.name.lower().startswith("onedrive") or entry.is_symlink()
+                or attributes & (hidden | reparse)):
+            continue
+        if any(target == entry or entry in target.parents for target in covered):
+            continue
+        extras.append(entry)
+    return extras
+
+
+def windows_backup(args):
+    """Back up the portable items of this Windows profile, with the index restore needs."""
+    manifest = load_manifest(args.manifest)
+    profile = profile_directory(args.windows_root)
+    marker = profile / RESTORED_MARKER
+    if not marker.exists() and not args.force:
+        raise PortableError(
+            f"{marker} is missing: restore this install first (or pass --force for a deliberate first backup)"
+        )
+    sources, index, excludes = [], {}, []
+    covered = [windows_target(item, args.windows_root) for item in manifest["items"] if "windows" in item]
+    for item in manifest["items"]:
+        if "windows" not in item or "sops" in item:
+            continue
+        target = windows_target(item, args.windows_root)
+        if not target.exists():
+            log(f"{item['id']}: not present, skipped")
+            continue
+        recorded = snapshot_path(target)
+        sources.append(str(target))
+        index[item["id"]] = recorded
+        separator = os.sep
+        for pattern in item.get("exclude", []):
+            excludes.append(str(target) + pattern.replace("/", separator))
+        print(f"{item['id']:<24} {target}")
+    excludes += WINDOWS_METADATA
+    if not sources:
+        raise PortableError("none of the portable items exist in this profile")
+    extras = profile_extras(profile, covered)
+    if extras:
+        print("extras (kept in the backup, never restored automatically):", ", ".join(path.name for path in extras))
+    sources += [str(path) for path in extras]
+    index_file = profile / INDEX_RELATIVE
+    index_file.parent.mkdir(parents=True, exist_ok=True)
+    index_file.write_text(json.dumps({"version": 1, "items": index, "extras": [snapshot_path(path) for path in extras]},
+                                     indent=2) + "\n", encoding="utf-8")
+    sources.append(str(index_file))
+    tags = ["os:windows", "portable", f"{PROFILE_TAG}{snapshot_path(profile)}"]
+    if args.dry_run:
+        print("tags:", ", ".join(tags))
+        return
+    restic = Restic(args.restic, args.restic_option)
+    with tempfile.TemporaryDirectory(prefix="sh1m3ji-portable-") as directory:
+        files = Path(directory) / "files"
+        files.write_text("".join(f"{source}\n" for source in sources), encoding="utf-8")
+        exclude_file = Path(directory) / "excludes"
+        exclude_file.write_text("".join(f"{pattern}\n" for pattern in excludes), encoding="utf-8")
+        command = restic.base + [
+            "backup", "--host", manifest["hosts"]["windows"], "--tag", ",".join(tags),
+            "--files-from-verbatim", str(files), "--exclude-file", str(exclude_file), "--exclude-caches",
+        ]
+        if args.use_fs_snapshot:
+            command.append("--use-fs-snapshot")
+        result = subprocess.run(command, check=False)
+    if result.returncode == 3:
+        log("warning: some files could not be read; the snapshot is incomplete")
+    elif result.returncode != 0:
+        raise PortableError(f"restic backup failed ({result.returncode})")
 
 
 def main(argv=None):
@@ -587,6 +853,25 @@ def main(argv=None):
     restore_parser.add_argument("--dry-run", action="store_true")
     restore_parser.add_argument("--no-lock", action="store_true", help="read the repository without lock files")
 
+    setup_parser = commands.add_parser("windows-setup", help="first sign-in: unlock key, store credentials, restore")
+    setup_parser.add_argument("--tools", required=True, help="bin/ and secrets/ installed with the image")
+    setup_parser.add_argument("--state", required=True, help="admin-only directory for the backup credentials")
+    setup_parser.add_argument("--settings", required=True, help="backup-settings.json")
+    setup_parser.add_argument("--repository", help="override the repository (testing)")
+    setup_parser.add_argument("--search-root", action="append", default=[])
+    setup_parser.add_argument("--key-file")
+    setup_parser.add_argument("--dry-run", action="store_true")
+    setup_parser.add_argument("--windows-root", help=argparse.SUPPRESS)
+
+    backup_parser = commands.add_parser("windows-backup", help="back up this Windows profile's portable items")
+    backup_parser.add_argument("--manifest", required=True)
+    backup_parser.add_argument("--restic", default="restic")
+    backup_parser.add_argument("--restic-option", action="append", default=[])
+    backup_parser.add_argument("--use-fs-snapshot", action="store_true", help="read through a VSS snapshot (elevated)")
+    backup_parser.add_argument("--force", action="store_true", help="back up even though this install never restored")
+    backup_parser.add_argument("--dry-run", action="store_true")
+    backup_parser.add_argument("--windows-root", help=argparse.SUPPRESS)
+
     args = parser.parse_args(argv)
     try:
         if args.command == "validate":
@@ -594,6 +879,10 @@ def main(argv=None):
             print(f"manifest ok: {len(manifest['items'])} items")
         elif args.command == "find-key":
             find_key(args)
+        elif args.command == "windows-setup":
+            windows_setup(args)
+        elif args.command == "windows-backup":
+            windows_backup(args)
         else:
             if args.os == "linux" and not args.home:
                 parser.error("--home is required with --os linux")

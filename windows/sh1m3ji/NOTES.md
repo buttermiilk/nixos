@@ -28,7 +28,7 @@ into `artifacts\windows\apps\visual-studio-layout`.
 Windows Terminal opens a new 80×27 window with PowerShell 7, FantasqueSansM Nerd
 Font Mono, and Oh My Posh's Powerlevel10k Classic theme.
 
-## Prepare the installer, fonts, and encrypted state
+## Prepare the installer and fonts
 
 On NixOS, save the controller serial and NVMe namespace identity (`nguid` and
 byte size) for the internal drive named in the Disko profile. Review the
@@ -48,31 +48,6 @@ print(json.dumps({"controllerSerial": serial, "nguid": nguid, "sizeBytes": size}
 PY
 install -m600 /home/rin/Downloads/png.jpg migration-private/windows-profile.jpg
 ```
-
-The passphrase-encrypted export streams Documents, Downloads, and Videos along
-with Codex, Claude Code, Fly.io, SSH and PGP keys, and Git identity into
-`rin-identities.tar.age`. Run this in a terminal and enter the passphrase at the
-`age` prompt. Choose an output volume with enough free space for the export.
-
-```sh
-python3 windows/sh1m3ji/identity_export.py migration-private/rin-identities.tar.age
-```
-
-`Build-Iso.ps1` embeds the archive when present. If you saved it on another
-volume, pass its Windows path with `-IdentityPayload`.
-
-To also export the five large personal folders (`Documents`, `Desktop`,
-`Pictures`, `Music`, `Videos`) from Restic onto a Windows-readable drive:
-
-```sh
-nix shell --inputs-from . nixpkgs#restic nixpkgs#age -c python3 \
-  windows/sh1m3ji/export-restore.py /run/media/rin/RESTORE \
-  --snapshot SNAPSHOT_ID --scratch /path/to/linux/scratch
-```
-
-`First-Logon.ps1` detects `RinRestore` either at the root of the drive or under
-`Machine Backup Files\Some States\backs\RinRestore` (as well as state folders
-under `Machine Backup Files\Some States`).
 
 ## Build on Windows
 
@@ -105,7 +80,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\windows\sh1m3ji\Build-
     -DiskSerialFile '.\migration-private\windows-nvme-serial.txt' `
     -DiskNamespaceFile '.\migration-private\windows-nvme-namespace.json' `
     -FontsSource '.\artifacts\windows\inputs\rin-fonts.zip' `
-    -IdentityPayload '.\migration-private\rin-identities.tar.age' `
     -WinUtilScript '.\artifacts\windows\inputs\winutil-26.11.13.ps1' `
     -OoShutUpExe '.\artifacts\windows\inputs\OOSU10-3.7.1143.exe' `
     -OutputIso '.\artifacts\windows\sh1m3ji.iso'
@@ -118,8 +92,8 @@ WinUtil 26.11.13 and O&O ShutUp10++ 3.7.1143 are hash-pinned.
 
 Keep the ISO and its adjacent `.password.txt` file private. The ISO contains
 the disk identifiers, the 6-character temporary account password, the account
-photo, and (when provided) the passphrase-encrypted `rin-identities.tar.age`
-bundle.
+photo, and the SOPS-encrypted `secrets.yaml` and `backup.yaml` (readable only
+with the recovery key).
 
 ## Boot and restore
 
@@ -139,24 +113,140 @@ During setup (`specialize` pass), Windows disables the OOBE privacy prompts,
 turns all privacy toggles off, sets 125% scaling, and installs all bundled
 fonts into `C:\Windows\Fonts`.
 
-Keep the installation media attached through first sign-in so the restore can
-read the encrypted archive from it. Sign in as `Rin` with the 6-character
-temporary password saved by the builder.
-The first sign-in script prompts for a replacement password, applies 125%
-display scaling and wallpapers, restores any connected `RinRestore` folders,
-prompts once for your passphrase and restores the archive into
-`C:\Users\Rin`, installs all staged apps (running Roblox de-elevated as `Rin`
-with Desktop/Start Menu shortcuts and configuring `CODEX_HOME` with
-Windows-adapted `.codex\config.toml`), applies the checked WinUtil tweaks and
-preferences, and silently applies the checked O&O ShutUp10++ preset
-(`OOSU10.exe ooshutup10.cfg /quiet`). Restart when the tweaks finish.
+Connect the drive holding `Machine Backup Files\sh1m3ji-age-pq-recovery.txt.age`
+(UwU) before first sign-in. Sign in as `Rin` with the 6-character temporary
+password saved by the builder. The first sign-in script prompts for a
+replacement password, applies scaling, wallpapers, and fonts, then installs
+Git, Gpg4win, and Python and runs `Restore-Portable.ps1`:
 
-If the restore drive was unavailable at first sign-in, connect it and run this
-in an elevated PowerShell session as `Rin`:
+- `sh1m3ji_portable.py windows-setup` finds the key on any drive, asks for its
+  passphrase (`age`), and checks it against the SOPS recipients.
+- It decrypts the restic password, Drive token, and the `portable` item list
+  from the image's encrypted `secrets.yaml`/`backup.yaml` into
+  `C:\ProgramData\RinSetup\Backup` (Administrators and SYSTEM only).
+- Each portable item comes from the newest NixOS or Windows snapshot holding
+  it. Names NTFS cannot store, symlinks, and Dev build outputs are skipped and
+  listed; secret files are limited to `Rin` and SYSTEM; `desktop.ini` and
+  `Thumbs.db` are never restored or deleted.
+- GnuPG goes to `%APPDATA%\gnupg` with `common.conf`, so Gpg4win uses the same
+  keyboxd database (`public-keys.d\pubring.db`) as NixOS. Lock files there are
+  never copied in either direction.
+- Antigravity (Gemini) settings, config, and skills move; its sign-in lives in
+  the OS keyring (Credential Manager here), so sign in once after each install.
+- It registers the `\RinSetup\Portable backup` task (elevated, as `Rin`) and
+  `\RinSetup\Portable backup tray` (unelevated, at sign-in; a task rather
+  than a Startup shortcut, so Windows does not announce PowerShell as a
+  startup app). Both run through `conhost.exe --headless`, so no console window
+  flashes; that hides exit codes, so the backup writes its result to
+  `%LOCALAPPDATA%\RinSetup\portable-backup-status.json`.
+- The tray uses a monochrome Segoe glyph that follows the taskbar theme
+  (history: idle, sync: running, warning: last backup failed) and a native
+  menu: back up now, back up and restart, back up and shut down, open log.
+  Notifications are toasts under the registered app name "Portable backup".
+- Backups use VSS, host `sh1m3ji-windows`, a `profile:` tag, and
+  `%USERPROFILE%\.sh1m3ji\portable-index.json`; they refuse to run before the
+  first restore. Log: `%LOCALAPPDATA%\RinSetup\portable-backup.log`.
+- As a safety net, backups also carry the visible top-level profile entries no
+  item covers (Desktop, Music, Saved Games, new folders; not AppData, dot-folders,
+  junctions, or OneDrive). They are listed under `extras` in the snapshot's
+  `.sh1m3ji\portable-index.json` and never restored automatically, on either OS.
+  To get one back, in an elevated PowerShell:
+
+  ```powershell
+  $s = 'C:\ProgramData\RinSetup\Backup'
+  $env:PATH = "$env:ProgramFiles\RinSetup\Backup\bin;$env:PATH"; $env:RCLONE_CONFIG = "$s\rclone.conf"
+  $env:RESTIC_PASSWORD_FILE = "$s\restic-password"
+  $env:RESTIC_REPOSITORY = (Get-Content "$s\settings.json" | ConvertFrom-Json).repository
+  restic snapshots --host sh1m3ji-windows
+  restic restore SNAPSHOT:/C/Users/Rin/Desktop --target "$env:USERPROFILE\Desktop"
+  ```
+
+The script then installs all staged apps, applies the checked WinUtil tweaks
+and preferences, and the O&O ShutUp10++ preset. Restart when the tweaks finish.
+
+### Declared settings
+
+After that first pass, `\RinSetup\Apply settings` (elevated, as `Rin`) keeps
+the declared settings in place at sign-in and daily at 12:30 (or when the
+machine next starts): it re-applies the O&O preset, then puts back every value
+in `state/desired-state.json`. The tray announces "Settings restored" when it
+changed something; "Apply settings now" runs it on demand; the log is
+`%LOCALAPPDATA%\RinSetup\settings.log`.
+
+`desired-state.json` is generated from Nix (`state/default.nix`) and committed,
+because the ISO is built on Windows. It holds the registry values and service
+start types of the checked WinUtil tweaks and preferences, plus values taken
+from the NixOS host: the time zone, the locale, the Vietnamese Telex keyboard
+(from Fcitx5 + Unikey), dark mode (from the GTK theme), and the Windows
+Terminal font (the first monospace font, in its Nerd Font Mono build). After
+changing any of those, or `winutil-tweaks.md`/`winutil-preferences.json`, run
+`nix run .#update-windows-state`; the `windows-desired-state` check fails while
+the committed file is stale.
+
+O&O and WinUtil must agree, or the task would undo O&O every day.
+`state/overrides.json` settles the values where they differ, and the O&O
+location entries (P056, P057, L005) are checked to match WinUtil's "Location
+Tracking - Disable". One-time actions (removing Edge and OneDrive, WinUtil's
+scripts) are not repeated.
+
+### FLARE-VM lab
+
+`C:\Program Files\RinSetup\Lab` creates a minimal FLARE-VM (Mandiant's malware
+analysis toolkit) as a Hyper-V guest; nothing from it runs on the host. In an
+elevated PowerShell:
+
+```powershell
+cd "$env:ProgramFiles\RinSetup\Lab"
+.\New-LabVm.ps1 -IsoPath D:\path\to\windows11.iso   # first run enables Hyper-V; restart, run again
+# In the VM window: turn off Tamper Protection when asked. FLARE-VM installs by itself
+# (an hour or more, several reboots) and shuts the VM down when finished. Then:
+.\New-LabVm.ps1 -Finish                               # result, isolated switch, 'clean' checkpoint
+```
+
+- `lab.json`: 4 vCPUs, 4 GB start / 2-8 GB dynamic memory, an 80 GB growing disk,
+  virtual TPM and Secure Boot; installs on the Default Switch (internet), then
+  lives on the private `Lab (isolated)` switch. `-Online`/`-Isolated` move it
+  between them; restore the `clean` checkpoint before each detonation.
+- `config.xml`: 18 FLARE packages (Ghidra, x64dbg + ScyllaHide, dnSpyEx, DIE,
+  PE-bear, CFF Explorer, capa, FLOSS, YARA, UPX, HxD, System Informer,
+  pe-sieve, FakeNet-NG, Wireshark, 7-Zip, Notepad++), plus ProcMon and CyberChef
+  as small downloads; sysinternals.vm and cyberchef.vm are left out because they
+  pull in Visual Studio 2017 Build Tools. FLARE's `install.ps1` is pinned to a
+  commit and hash; its packages still come from the feed at their latest.
+- Wipe guard: the guest's answer file has no disk configuration. `guard.cmd`
+  partitions disk 0 only when the firmware reports a Hyper-V virtual machine
+  and the disk is a Hyper-V virtual disk; otherwise it powers off, and Setup
+  has nothing to install to. Booting the lab media on the laptop changes nothing.
+- In the guest, Defender's real-time scanning and sample submission are off,
+  Smart App Control is off, and the lab password is removed from the guest when
+  FLARE-VM finishes; the host keeps it in the VM folder (Administrators only).
+
+Tested 2026-12-06 in QEMU: the guard powers off on non-Hyper-V firmware and on a
+non-Hyper-V disk without writing a partition table, and partitions disk 0 when
+both match; the answer ISO built by `New-LabVm.ps1 -StageOnly` (IMAPI) is read
+by Windows Setup. Not yet tested: creating the Hyper-V VM and the FLARE-VM
+install itself (needs Hyper-V on real hardware).
+
+If the key drive was unavailable at first sign-in, connect it and run this in
+an elevated PowerShell session as `Rin`:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:WINDIR\Setup\Scripts\RinSetup\First-Logon.ps1" -RestoreOnly
 ```
+
+Tested 2026-12-05 in a disposable QEMU VM (Windows 11 26100.9818) against a
+local REST repository with synthetic data: key discovery and passphrase,
+restore of all items, skipped names, ACLs, the task from an unelevated session,
+VSS backup, the tray, and NixOS picking up the Windows snapshot. On
+2026-12-06, with Gpg4win 5 (GnuPG 2.5.24): a keyboxd key from NixOS signed on
+Windows, and a key made on Windows signed on NixOS after the round trip; the
+tray's icons, toasts (including failure), sign-in start without a window or
+notice, and backups started outside the tray. Not yet tested: a Build-Iso.ps1
+image with these files and the restart and shut-down menu items.
+Also on 2026-12-06, against a throwaway Google Drive repository through rclone:
+restore on Windows (from NixOS and from Windows snapshots), the backup task,
+and the NixOS restore of that Windows snapshot; files stay readable from an
+unelevated session, and the tray follows a dark taskbar.
 
 Omit `-RestoreOnly` to resume an interrupted first sign-in. The script logs to
 `%LOCALAPPDATA%\RinSetup\setup.log`.

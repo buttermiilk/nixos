@@ -9,7 +9,6 @@ param(
     [string]$WinUtilScript,
     [string]$OoShutUpExe,
     [string]$FontsSource = "$PSScriptRoot\..\..\artifacts\windows\inputs\rin-fonts.zip",
-    [string]$IdentityPayload = "$PSScriptRoot\..\..\migration-private\rin-identities.tar.age",
     [string]$ProfilePicture = "$PSScriptRoot\..\..\migration-private\windows-profile.jpg",
     [string]$Wallpaper = "$PSScriptRoot\..\..\home\rin\dotfiles\wallpapers\linux.jpg",
     [string]$AppCache = "$PSScriptRoot\..\..\artifacts\windows\apps",
@@ -23,20 +22,6 @@ $passwordPath = [IO.Path]::ChangeExtension($OutputIso, '.password.txt')
 if ([IO.Path]::GetExtension($OutputIso) -ne '.iso') { throw 'OutputIso must end in .iso.' }
 if ((Test-Path -LiteralPath $OutputIso) -or (Test-Path -LiteralPath $passwordPath)) {
     throw 'Choose a new output name. An ISO or password note already exists there.'
-}
-$payloadName = $null
-if ($IdentityPayload) {
-    if ($IdentityPayload.EndsWith('.tar.age', [StringComparison]::OrdinalIgnoreCase)) {
-        $payloadName = 'rin-identities.tar.age'
-    } elseif ($IdentityPayload.EndsWith('.zip.age', [StringComparison]::OrdinalIgnoreCase)) {
-        $payloadName = 'rin-identities.zip.age'
-    } else {
-        throw 'IdentityPayload must end in .tar.age or .zip.age.'
-    }
-    if (-not (Test-Path -LiteralPath $IdentityPayload -PathType Leaf)) {
-        if ($PSBoundParameters.ContainsKey('IdentityPayload')) { throw "Missing identity archive: $IdentityPayload" }
-        $payloadName = $null
-    }
 }
 if ((Get-FileHash -LiteralPath $SourceIso).Hash -ne $SourceSha256) {
     throw 'The base ISO SHA-256 does not match.'
@@ -155,10 +140,9 @@ try {
     Copy-Item -LiteralPath "$PSScriptRoot\First-Logon.ps1" -Destination $payload
     Copy-Item -LiteralPath "$PSScriptRoot\Set-AccountPicture.ps1", "$PSScriptRoot\Set-Wallpapers.ps1" -Destination $payload
     Copy-Item -LiteralPath "$PSScriptRoot\Set-OobePrivacy.ps1", "$PSScriptRoot\Install-Fonts.ps1" -Destination $payload
-    Copy-Item -LiteralPath "$PSScriptRoot\Install-Apps.ps1", "$PSScriptRoot\Restore-Identities.ps1" -Destination $payload
+    Copy-Item -LiteralPath "$PSScriptRoot\Install-Apps.ps1" -Destination $payload
     Copy-Item -LiteralPath $ProfilePicture -Destination "$payload\profile.jpg"
     Copy-Item -LiteralPath $Wallpaper -Destination "$payload\wallpaper.jpg"
-    Copy-Item -LiteralPath "$PSScriptRoot\restore-folders.json" -Destination $payload
 
     if ($FontsSource -and (Test-Path -LiteralPath $FontsSource)) {
         $fontsPayload = Join-Path $payload 'Fonts'
@@ -176,28 +160,50 @@ try {
         }
     }
 
-    if ($payloadName) {
-        Copy-Item -LiteralPath $IdentityPayload -Destination (Join-Path "$media\RinSetup" $payloadName) -Force
-    }
-
     & "$PSScriptRoot\Stage-Apps.ps1" -Destination "$payload\Apps" -Cache $AppCache
 
-    $ageName = 'age-v1.3.2-windows-amd64.zip'
-    $ageArchive = Join-Path $AppCache $ageName
-    $ageHash = 'f48d8f8f9ebe903ab5027ed067652f2cc1db94bc206976430133b905dcd8e8c7'
-    $null = New-Item -ItemType Directory -Path $AppCache -Force
-    if (-not (Test-Path -LiteralPath $ageArchive -PathType Leaf)) {
-        $agePartial = Join-Path $scratch $ageName
-        Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/FiloSottile/age/releases/download/v1.3.2/$ageName" -OutFile $agePartial
-        if ((Get-FileHash -LiteralPath $agePartial).Hash -ne $ageHash) { throw 'age archive hash mismatch.' }
-        Copy-Item -LiteralPath $agePartial -Destination $ageArchive
+    # Backup tools at C:\Program Files\RinSetup\Backup (admin-only writes; the backup task runs elevated).
+    # Versions follow the host's nixpkgs; dependencies/update.py pins them with GitHub's digests.
+    $repoRoot = (Resolve-Path -LiteralPath "$PSScriptRoot\..\..").Path
+    $pins = (Get-Content -LiteralPath "$repoRoot\dependencies\upstream.json" -Raw | ConvertFrom-Json).'windows-backup-tools'
+    if (-not $pins) { throw 'dependencies/upstream.json has no windows-backup-tools pins.' }
+    $backupTools = Join-Path $media 'sources\$OEM$\$1\Program Files\RinSetup\Backup'
+    $null = New-Item -ItemType Directory -Path "$backupTools\bin", "$backupTools\secrets", $AppCache -Force
+    $wanted = [ordered]@{
+        restic = @{ 'restic_*_windows_amd64.exe' = 'restic.exe' }
+        rclone = @{ 'rclone.exe' = 'rclone.exe' }
+        age    = @{ 'age.exe' = 'age.exe'; 'age-keygen.exe' = 'age-keygen.exe' }
+        sops   = @{ '*' = 'sops.exe' }
     }
-    if ((Get-FileHash -LiteralPath $ageArchive).Hash -ne $ageHash) { throw 'Cached age archive hash mismatch.' }
-    $ageDirectory = Join-Path $scratch 'age-extracted'
-    Expand-Archive -LiteralPath $ageArchive -DestinationPath $ageDirectory
-    $age = @(Get-ChildItem -LiteralPath $ageDirectory -Recurse -Filter 'age.exe' -File)
-    if ($age.Count -ne 1) { throw 'Expected one age.exe in the pinned release.' }
-    Copy-Item -LiteralPath $age[0].FullName -Destination $payload
+    foreach ($name in $wanted.Keys) {
+        $pin = $pins.$name
+        if (-not $pin -or $pin.sha256 -notmatch '^[0-9a-f]{64}$') { throw "Missing or invalid pin for $name." }
+        $download = Join-Path $AppCache ([IO.Path]::GetFileName(([Uri]$pin.url).AbsolutePath))
+        if (-not (Test-Path -LiteralPath $download -PathType Leaf)) {
+            $partial = Join-Path $scratch ([IO.Path]::GetFileName($download))
+            Invoke-WebRequest -UseBasicParsing -Uri $pin.url -OutFile $partial
+            if ((Get-FileHash -LiteralPath $partial).Hash -ne $pin.sha256) { throw "$name download hash mismatch." }
+            Copy-Item -LiteralPath $partial -Destination $download
+        }
+        if ((Get-FileHash -LiteralPath $download).Hash -ne $pin.sha256) { throw "Cached $name hash mismatch." }
+        if ($download.EndsWith('.zip', [StringComparison]::OrdinalIgnoreCase)) {
+            $extracted = Join-Path $scratch "$name-extracted"
+            Expand-Archive -LiteralPath $download -DestinationPath $extracted -Force
+            foreach ($pattern in $wanted[$name].Keys) {
+                $found = @(Get-ChildItem -LiteralPath $extracted -Recurse -Filter $pattern -File)
+                if ($found.Count -ne 1) { throw "Expected one $pattern in the pinned $name release." }
+                Copy-Item -LiteralPath $found[0].FullName -Destination (Join-Path "$backupTools\bin" $wanted[$name][$pattern])
+            }
+        } else {
+            Copy-Item -LiteralPath $download -Destination (Join-Path "$backupTools\bin" $wanted[$name]['*'])
+        }
+    }
+    foreach ($script in 'Restore-Portable.ps1', 'Backup-Portable.ps1', 'Register-PortableBackup.ps1', 'Portable-Tray.ps1', 'backup-settings.json') {
+        Copy-Item -LiteralPath "$PSScriptRoot\$script" -Destination $backupTools
+    }
+    Copy-Item -LiteralPath "$repoRoot\tools\portable\sh1m3ji_portable.py" -Destination $backupTools
+    # Encrypted SOPS files: secrets.yaml (Drive token, restic password) and backup.yaml (portable items).
+    Copy-Item -LiteralPath "$repoRoot\secrets\secrets.yaml", "$repoRoot\secrets\backup.yaml" -Destination "$backupTools\secrets"
     if ($selections.Count) {
         $winUtil = Join-Path $payload 'winutil.ps1'
         if ($WinUtilScript) {
@@ -228,6 +234,22 @@ try {
             Set-Content -LiteralPath "$payload\ooshutup10.cfg" -Value ($oosuLines -join "`r`n") -Encoding Ascii
         }
     }
+
+    # Declared settings at C:\Program Files\RinSetup\State, re-applied at sign-in and daily.
+    # desired-state.json is generated from Nix (nix run .#update-windows-state) and committed.
+    $stateTools = Join-Path $media 'sources\$OEM$\$1\Program Files\RinSetup\State'
+    $null = New-Item -ItemType Directory -Path $stateTools -Force
+    foreach ($file in 'apply_state.py', 'desired-state.json', 'Apply-Settings.ps1', 'Register-Settings.ps1') {
+        Copy-Item -LiteralPath "$PSScriptRoot\state\$file" -Destination $stateTools
+    }
+    foreach ($file in 'OOSU10.exe', 'ooshutup10.cfg') {
+        if (Test-Path -LiteralPath "$payload\$file") { Copy-Item -LiteralPath "$payload\$file" -Destination $stateTools }
+    }
+
+    # FLARE-VM lab scripts at C:\Program Files\RinSetup\Lab (New-LabVm.ps1 creates the Hyper-V guest on demand).
+    $labTools = Join-Path $media 'sources\$OEM$\$1\Program Files\RinSetup\Lab'
+    $null = New-Item -ItemType Directory -Path $labTools -Force
+    Copy-Item -Path "$PSScriptRoot\lab\*" -Destination $labTools
 
     # Generate a concise 6-character temporary password (replaced at first sign-in).
     $alphabet = 'abcdefghijkmnopqrstuvwxyz23456789'

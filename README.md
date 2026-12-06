@@ -150,6 +150,26 @@ sudo sbctl enroll-keys --microsoft --firmware-builtin
 
 Turn Secure Boot on and set a BIOS admin password; `bootctl status` should then report Secure Boot as enabled. Remove leftover systemd-boot entries (`/boot/loader/entries/nixos-*.conf`) and never run `bootctl install` by hand, which would put back an unsigned loader. Ventoy keeps working: on its first boot under Secure Boot, choose Enroll key from disk → `ENROLL_THIS_KEY_IN_MOKMANAGER.cer`. If a BIOS update or a Microsoft revocation stops something from booting, turn Secure Boot off in F2, boot, and re-enroll.
 
+### TPM unlock
+
+With Secure Boot enrolled, the root volume can also unlock with the TPM and a short PIN. The TPM slot is sealed to PCR 7 (Secure Boot state and the certificate that approved each boot file) and to PCR 15 being empty (the initrd measures the volume key into it after unlocking, so a swapped-in volume cannot be used to unseal the key later).
+
+The passphrase and the recovery key stay enrolled as fallbacks.
+
+```sh
+dev=/dev/disk/by-partlabel/disk-main-root
+sudo systemd-cryptenroll "$dev"   # list slots
+
+# only if no recovery slot exists: note the key it prints, then save it
+sudo systemd-cryptenroll "$dev" --recovery-key
+age -p -o "/run/media/$USER/<BACKUP_LABEL>/Machine Backup Files/sh1m3ji-luks-recovery.txt.age"   # paste the key, then Ctrl-D
+
+sudo systemd-cryptenroll "$dev" --tpm2-device=auto --tpm2-with-pin=yes \
+  --tpm2-pcrs=7+15:sha256=0000000000000000000000000000000000000000000000000000000000000000
+```
+
+If the TPM refuses for any reason, it falls back to the passphrase. It's re-enroll-able with `--wipe-slot=tpm2` added to the last command.
+
 ## Apps
 
 #### C/C++ development

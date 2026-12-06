@@ -3,6 +3,7 @@
 
 import argparse
 import base64
+from datetime import date, timedelta
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,13 @@ MONITASK_INDEX = MONITASK_REPOSITORY + "dists/bionic/main/binary-amd64/Packages"
 BLENDER_REPOSITORY = "https://projects.blender.org/lab/blender_mcp.git"
 BLENDER_RELEASE = "https://projects.blender.org/api/v1/repos/lab/blender_mcp/releases/latest"
 LANZABOOTE_OWNER, LANZABOOTE_REPO = "nix-community", "lanzaboote"
+# Windows backup binaries track the host's nixpkgs versions: (GitHub repository, asset template).
+WINDOWS_BACKUP_TOOLS = {
+    "restic": ("restic/restic", "restic_{version}_windows_amd64.zip"),
+    "rclone": ("rclone/rclone", "rclone-v{version}-windows-amd64.zip"),
+    "sops": ("getsops/sops", "sops-v{version}.amd64.exe"),
+    "age": ("FiloSottile/age", "age-v{version}-windows-amd64.zip"),
+}
 
 
 def run(*args):
@@ -136,8 +144,24 @@ def update_blender(previous):
             "rev": revision, "hash": fetched["hash"]}
 
 
+def rebuild_not_due(name, today=None):
+    """Date a CI-built mirror may next be rebuilt, or None when it is due (or the interval is waived)."""
+    policy = json.loads((ROOT / "dependencies/update-policy.json").read_text())
+    days = policy.get("rebuild-interval-days", {}).get(name)
+    published = json.loads((ROOT / "dependencies/mirrors.json").read_text()).get(name, {}).get("published")
+    if not days or not published or os.environ.get("IGNORE_REBUILD_INTERVAL") == "true":
+        return None
+    due = date.fromisoformat(published) + timedelta(days=days)
+    return due if (today or date.today()) < due else None
+
+
 def update_lanzaboote(previous):
     """Pin the latest stable release as a locked GitHub tree for builtins.fetchTree."""
+    due = rebuild_not_due("lanzaboote")
+    if due and previous:
+        # A new release means a new CI build; keep builds at least the policy interval apart.
+        print(f"Lanzaboote: keeping {previous.get('version')} until {due} (rebuild interval)")
+        return previous
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "nixConfig-dependency-updater"}
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if token:
@@ -168,11 +192,60 @@ def update_lanzaboote(previous):
             "rev": revision, "narHash": fetched["hash"]}
 
 
+def github_headers():
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "nixConfig-dependency-updater"}
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
+def nixpkgs_version(attribute):
+    return subprocess.check_output(
+        ["nix", "eval", "--raw", f".#nixosConfigurations.sh1m3ji.pkgs.{attribute}.version"],
+        cwd=ROOT, text=True,
+    ).strip()
+
+
+def update_windows_backup_tools(previous):
+    """Pin the Windows release assets matching the host's restic, rclone, sops, and age."""
+    pins = {}
+    for name, (repo, template) in WINDOWS_BACKUP_TOOLS.items():
+        version = nixpkgs_version(name)
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", version):
+            raise ValueError(f"Unexpected nixpkgs version for {name}: {version}")
+        if previous.get(name, {}).get("version") == version:
+            pins[name] = previous[name]
+            continue
+        request = Request(f"https://api.github.com/repos/{repo}/releases/tags/v{version}", headers=github_headers())
+        with urlopen(request, timeout=60) as response:
+            release = json.load(response)
+        if release.get("draft") or release.get("prerelease"):
+            raise ValueError(f"{repo} v{version} is not a stable release")
+        filename = template.format(version=version)
+        assets = [asset for asset in release["assets"] if asset["name"] == filename]
+        if len(assets) != 1 or assets[0].get("state") != "uploaded":
+            raise ValueError(f"Missing or ambiguous release asset: {repo}/{filename}")
+        digest = assets[0].get("digest") or ""
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+            raise ValueError(f"No published SHA-256 digest for {repo}/{filename}")
+        url = assets[0]["browser_download_url"]
+        if url != f"https://github.com/{repo}/releases/download/v{version}/{filename}":
+            raise ValueError(f"Unexpected download URL for {repo}/{filename}")
+        pins[name] = {"version": version, "url": url, "sha256": digest.removeprefix("sha256:")}
+    return pins
+
+
 def update_upstream(names, github=None):
     path = ROOT / "dependencies/upstream.json"
     sources = json.loads(path.read_text())
     updated = dict(sources)
-    handlers = {"monitask": update_monitask, "blender-mcp": update_blender, "lanzaboote": update_lanzaboote}
+    handlers = {
+        "monitask": update_monitask,
+        "blender-mcp": update_blender,
+        "lanzaboote": update_lanzaboote,
+        "windows-backup-tools": update_windows_backup_tools,
+    }
     github = github or {}
     for name in names:
         if name in github:
