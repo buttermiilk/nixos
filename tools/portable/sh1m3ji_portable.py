@@ -225,11 +225,18 @@ class Restic:
 
     def run(self, *args, capture=True, stdout=None):
         command = self.base + list(args)
-        result = subprocess.run(command, check=False, text=stdout is None, capture_output=capture, stdout=stdout)
+        # Bytes, decoded here as UTF-8 (restic's output). Text mode would use the locale's code page,
+        # and on Windows a name it cannot decode kills the reader thread: stdout comes back as None.
+        result = subprocess.run(command, check=False, capture_output=capture, stdout=stdout)
         if result.returncode != 0:
-            detail = (result.stderr or "").strip() if capture else ""
+            detail = (result.stderr or b"").decode("utf-8", "replace").strip() if capture else ""
             raise PortableError(f"{' '.join(args[:1])} failed ({result.returncode}) {detail}".strip())
-        return result.stdout
+        if not capture:
+            return None
+        try:
+            return result.stdout.decode("utf-8")
+        except UnicodeDecodeError as error:
+            raise PortableError(f"{' '.join(args[:1])} printed output that is not UTF-8: {error}") from None
 
     def json_lines(self, *args):
         return [json.loads(line) for line in self.run(*args).splitlines() if line.startswith("{")]
@@ -359,7 +366,8 @@ def known_folder(name):
 def gnupg_home():
     gpgconf = shutil.which("gpgconf")
     if gpgconf:
-        result = subprocess.run([gpgconf, "--list-dirs", "homedir"], capture_output=True, text=True, check=False)
+        result = subprocess.run([gpgconf, "--list-dirs", "homedir"], capture_output=True, text=True,
+                                encoding="utf-8", errors="replace", check=False)
         if result.returncode == 0 and result.stdout.strip():
             return Path(result.stdout.strip().replace("%3a", ":"))
     return Path(os.environ["APPDATA"]) / "gnupg"

@@ -14,7 +14,7 @@ $python = Join-Path $env:ProgramFiles 'Python314\python.exe'
 if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw 'Python 3.14 is needed for the restore.' }
 
 $arguments = @(
-    '-I', "$Tools\sh1m3ji_portable.py", 'windows-setup',
+    '-I', '-X', 'utf8', "$Tools\sh1m3ji_portable.py", 'windows-setup',
     '--tools', $Tools, '--state', $state, '--settings', "$Tools\backup-settings.json"
 )
 if ($Repository) { $arguments += @('--repository', $Repository) }

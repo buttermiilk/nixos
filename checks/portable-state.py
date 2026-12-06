@@ -31,6 +31,13 @@ def run_tool(*args):
     return portable.main([str(argument) for argument in args])
 
 
+def run_tool_legacy_locale(*args):
+    """Like Windows without UTF-8 mode: the locale cannot decode names, so restic output must not depend on it."""
+    env = dict(os.environ, LC_ALL="C", LANG="C", PYTHONCOERCECLOCALE="0", PYTHONUTF8="0")
+    command = [sys.executable, "-I", "-X", "utf8=0", sys.argv[1], *map(str, args)]
+    return subprocess.run(command, env=env, check=False).returncode
+
+
 def manifest_for(linux_home):
     return {
         "version": 1,
@@ -223,10 +230,14 @@ def test_restore(work, env):
     check((windows_root / "Profile/.codex/auth.json").read_text() == "windows-token\n", "newest token not chosen")
     check(not (windows_root / "Profile/.ssh/company").exists(), "SOPS item restored without a key")
 
-    # A Linux-origin tree on Windows drops NTFS-hostile names and build outputs.
+    # A Linux-origin tree on Windows drops NTFS-hostile names and build outputs. Non-ASCII names
+    # (Á is C3 81; 0x81 is undefined in cp1252) once made Windows' restic listing come back empty.
+    write(linux_home / "Documents/Tài liệu/Ảnh Á.txt", "non-ASCII name\n")
     restic(env, "backup", "--host", "sh1m3ji", "--tag", "os:linux", "--time", "2026-03-01 00:00:00", linux_home)
-    check(run_tool("restore", "--os", "windows", "--manifest", manifest, "--home", target,
-                   "--windows-root", windows_root) == 0, "Windows restore from Linux failed")
+    check(run_tool_legacy_locale("restore", "--os", "windows", "--manifest", manifest, "--home", target,
+                                 "--windows-root", windows_root) == 0, "Windows restore from Linux failed")
+    check((documents / "Tài liệu/Ảnh Á.txt").read_text(encoding="utf-8") == "non-ASCII name\n",
+          "non-ASCII name not restored")
     check((documents / "linux-only.txt").exists(), "newer Linux copy not chosen")
     for name in ("a:b", "CON.txt", "link", "Dev/p/target"):
         check(not os.path.lexists(documents / name), f"{name} restored onto Windows")

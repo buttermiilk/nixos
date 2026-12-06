@@ -88,6 +88,27 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\windows\sh1m3ji\Build-
     -OutputIso '.\artifacts\windows\sh1m3ji.iso'
 ```
 
+### Build VM on NixOS
+
+[`build-vm/build-vm.sh`](build-vm/build-vm.sh) runs the build above in a headless
+QEMU guest. It keeps its disks and SSH key in `artifacts/windows/vm/build`, which
+is excluded from the backup, so a NixOS reinstall loses them. The base image (Windows,
+OpenSSH, ADK) is therefore kept as one compressed, read-only copy on UwU.
+Builds run on a throwaway overlay, so that copy never goes stale.
+
+```sh
+B=windows/sh1m3ji/build-vm/build-vm.sh
+$B restore-base /run/media/$USER/UwU/sh1m3ji-build-vm   # after a reinstall; or, from scratch (~40 min):
+$B install artifacts/windows/inputs/windows11-en-us-x64.iso && $B save-base /run/media/$USER/UwU/sh1m3ji-build-vm
+$B start
+$B iso v7 /run/media/$USER/UwU    # builds the tracked files as they are on disk, ~15 min
+$B stop
+```
+
+`iso` uses the inputs listed above from `artifacts/windows/inputs`, the app cache,
+and `migration-private/`. It writes `sh1m3ji-vN.password.txt` and `.iso.sha256`
+beside the other image records in `artifacts/windows/`.
+
 The builder verifies the source ISO hash, bundles all `.ttf`/`.otf`/`.ttc` fonts
 from `-FontsSource`, compiles `ooshutup10-tweaks.md` into `ooshutup10.cfg`, adds
 the storage components to WinPE, and builds a UEFI ISO with Microsoft Oscdimg.

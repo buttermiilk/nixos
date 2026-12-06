@@ -30,7 +30,7 @@ try {
     $env:RCLONE_TPSLIMIT = '8'
     $env:RCLONE_TPSLIMIT_BURST = '8'
     $arguments = @(
-        '-I', "$tools\sh1m3ji_portable.py", 'windows-backup',
+        '-I', '-X', 'utf8', "$tools\sh1m3ji_portable.py", 'windows-backup',
         '--manifest', "$state\portable.json",
         '--restic', "$tools\bin\restic.exe",
         '--use-fs-snapshot'
