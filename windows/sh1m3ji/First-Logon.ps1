@@ -56,6 +56,18 @@ try {
         }
     }
 
+    # BitLocker (TPM) with a recovery password, shown once and saved to the key drive when it is connected.
+    $bitLockerError = $null
+    if (-not $RestoreOnly -and -not (Test-Path -LiteralPath "$state\bitlocker-enabled")) {
+        try {
+            & "$PSScriptRoot\Enable-DeviceEncryption.ps1" -Tools $portableTools
+            New-Item -ItemType File -Path "$state\bitlocker-enabled" -Force | Out-Null
+        } catch {
+            $bitLockerError = "BitLocker was not turned on: $($_.Exception.GetBaseException().Message)"
+            Write-Warning $bitLockerError
+        }
+    }
+
     $appError = $null
     if (-not $RestoreOnly) {
         try { & "$PSScriptRoot\Install-Apps.ps1" } catch {
@@ -122,8 +134,18 @@ try {
         & "$stateTools\Register-Settings.ps1" -Tools $stateTools
         New-Item -ItemType File -Path "$state\settings-registered" -Force | Out-Null
     }
+    # Encryption has had the app installs to finish; protection comes on now.
+    if (-not $RestoreOnly -and -not $bitLockerError -and -not (Test-Path -LiteralPath "$state\bitlocker-on")) {
+        try {
+            & "$PSScriptRoot\Enable-DeviceEncryption.ps1" -Finish
+            New-Item -ItemType File -Path "$state\bitlocker-on" -Force | Out-Null
+        } catch {
+            $bitLockerError = $_.Exception.GetBaseException().Message
+        }
+    }
     if ($winUtilExit -ne 0) { throw "WinUtil exited with code $winUtilExit. Review the log and run this script to retry." }
     if ($appError) { throw $appError }
+    if ($bitLockerError) { throw "$bitLockerError Run this script again to retry." }
     Write-Host ''
     if ($RestoreOnly) {
         Write-Host 'Restore step finished.' -ForegroundColor Green

@@ -8,7 +8,7 @@ Catalog from [WinUtil 26.11.13](https://github.com/ChrisTitusTech/winutil/releas
 ## Essential Tweaks
 
 - [x] Activity History - Disable (`WPFTweaksActivity`)
-- [x] BitLocker - Disable (`WPFTweaksDisableBitLocker`)
+- [ ] BitLocker - Disable (`WPFTweaksDisableBitLocker`)
 - [x] ConsumerFeatures - Disable (`WPFTweaksConsumerFeatures`)
 - [ ] Delivery Optimization - Disable (`WPFTweaksDeliveryOptimization`)
 - [ ] Disk Cleanup - Run (`WPFTweaksDiskCleanup`)

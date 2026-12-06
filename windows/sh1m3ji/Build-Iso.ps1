@@ -140,7 +140,7 @@ try {
     Copy-Item -LiteralPath "$PSScriptRoot\First-Logon.ps1" -Destination $payload
     Copy-Item -LiteralPath "$PSScriptRoot\Set-AccountPicture.ps1", "$PSScriptRoot\Set-Wallpapers.ps1" -Destination $payload
     Copy-Item -LiteralPath "$PSScriptRoot\Set-OobePrivacy.ps1", "$PSScriptRoot\Install-Fonts.ps1" -Destination $payload
-    Copy-Item -LiteralPath "$PSScriptRoot\Install-Apps.ps1" -Destination $payload
+    Copy-Item -LiteralPath "$PSScriptRoot\Install-Apps.ps1", "$PSScriptRoot\Enable-DeviceEncryption.ps1" -Destination $payload
     Copy-Item -LiteralPath $ProfilePicture -Destination "$payload\profile.jpg"
     Copy-Item -LiteralPath $Wallpaper -Destination "$payload\wallpaper.jpg"
 

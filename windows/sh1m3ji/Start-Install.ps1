@@ -65,6 +65,14 @@ try {
     }
     $buildId = (Get-Content -LiteralPath "$PSScriptRoot\install-id.txt" -Raw).Trim()
     foreach ($partition in Get-Partition -DiskNumber $disk.Number -ErrorAction SilentlyContinue) {
+        # BitLocker hides the install-id below. A Windows data partition WinPE cannot read is most
+        # likely that encrypted Windows (NixOS's LUKS sits on a Linux-type partition instead).
+        if (-not $Reinstall -and $partition.GptType -eq '{ebd0a0a2-b9e5-4433-87c0-68b6b72699c7}') {
+            $volume = $partition | Get-Volume -ErrorAction SilentlyContinue
+            if (-not $volume -or -not $volume.FileSystemType -or [string]$volume.FileSystemType -eq 'Unknown') {
+                throw 'The target holds a BitLocker-encrypted Windows. Boot Windows Boot Manager, or use -Reinstall to erase it.'
+            }
+        }
         if (-not $partition.DriveLetter) { continue }
         $installedId = "$($partition.DriveLetter):\Windows\Setup\Scripts\RinSetup\install-id.txt"
         if (-not $Reinstall -and (Test-Path -LiteralPath $installedId -PathType Leaf) -and

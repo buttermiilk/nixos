@@ -268,8 +268,39 @@ re-checked in that VM:
 
 The first sign-in window now waits for Enter, so an error stays readable. Offline, Visual
 Studio (5003), Vencord, Blender MCP (pip), Roblox and WinUtil's BlockAdobeNet fail; all
-of them installed once the VM was online. WinUtil's DisableBitLocker leaves C: fully
-decrypted. Not covered there: the restore from Drive and the tray (no key drive in the VM).
+of them installed once the VM was online. WinUtil's DisableBitLocker left C: fully
+decrypted; since v5 that tweak is off and `Enable-DeviceEncryption.ps1` turns BitLocker on
+instead (below). Not covered there: the restore from Drive and the tray (no key drive in the VM).
 
 Omit `-RestoreOnly` to resume an interrupted first sign-in. The script logs to
 `%LOCALAPPDATA%\RinSetup\setup.log`.
+
+## BitLocker (v6)
+
+With Secure Boot on, Windows 11 starts device encryption by itself after Setup, with a
+clear key and protection off. After the restore, `Enable-DeviceEncryption.ps1` adds a TPM
+protector and a recovery password (or encrypts used space only if the drive is decrypted).
+Protection cannot be resumed until encryption has finished, so First-Logon calls it again
+with `-Finish` at its end: it waits for encryption, resumes protection, and fails unless the
+drive reads FullyEncrypted with protection On. The BitLocker cmdlets report failures as
+non-terminating errors, so they run with `-ErrorAction Stop`. A local account cannot escrow the recovery password, so it is shown
+once and saved next to the backup recovery key as
+`Machine Backup Files\sh1m3ji-bitlocker-recovery.txt.age`, encrypted to the SOPS recipients
+in `secrets.yaml` (no passphrase needed to write it).
+
+WinPE cannot read the install-id on an encrypted C:, so `Start-Install.ps1` refuses a disk
+with an unreadable Windows data partition (GPT basic data) unless `-Reinstall` is given.
+NixOS's LUKS volume is a Linux-type partition and is still erased without asking.
+
+v5/v6 also move Discord Phoenix to build 0.1.0.2383 (`gef01fa9`, the newest installer the
+Sunbird site lists; development builds expire about two weeks after they are built) and
+Sunbird to v0.7.0. Sunbird's Updater tab can move Phoenix to the build it is verified
+against (0.1.0.2498, Discord's own package).
+
+Tested in QEMU (2026-12-06) with OVMF's Microsoft-key Secure Boot images: device encryption
+started on its own, the TPM and recovery protectors were added, and the age copy was written
+to a stand-in key drive. With Secure Boot off, adding the TPM protector fails with
+0xC0310102, and a mounted bootable CD blocks BitLocker (0x80310030); neither applies to the
+laptop. The VM disk could not hold a full encryption pass, so "protection On" after `-Finish`
+was not observed. In WinPE, a disk whose Windows partition is unreadable stops the install,
+and a Linux-type partition is still erased without asking.

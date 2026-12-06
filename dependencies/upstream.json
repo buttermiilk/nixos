@@ -21,10 +21,10 @@
     "hash": "sha256-HBLOjhvHxbapC8wt4s+F9R3gOUfHZTjxF+Q3zo+lI9c="
   },
   "sunbird": {
-    "version": "2026.12.04.1749-6726c2d",
+    "version": "2026.12.06.0103-54433f4",
     "url": "https://github.com/sunbird-tools/sunbird.git",
-    "rev": "6726c2de36c9c36e42560dcfef2ea8b50223f813",
-    "hash": "sha256-WLA1HbwGGvDfltmXqXrsrU5bqEkV7HW2HVtf8n9Qvho="
+    "rev": "54433f4ea800e0b234d1e1b748f8057f62fd5dc3",
+    "hash": "sha256-kYxrsccJRw5N58KVdM3NncuODO2F9MVPIW9zNQQOWrA="
   },
   "tosu": {
     "version": "4.26.3",
