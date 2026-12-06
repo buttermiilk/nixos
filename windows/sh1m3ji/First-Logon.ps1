@@ -68,6 +68,16 @@ try {
     $winUtilExit = 0
     if (-not $RestoreOnly -and (Test-Path -LiteralPath $winUtilConfig) -and
         -not (Test-Path -LiteralPath "$state\winutil-applied")) {
+        # WPFTweaksDisableStoreSearch denies access to the Store's store.db, which a new profile
+        # only gets once the Store has run; without it the tweak (and so WinUtil) fails. An empty
+        # placeholder takes the same deny, so the Store can neither create nor read its search db.
+        if ('WPFTweaksDisableStoreSearch' -in @(Get-Content -LiteralPath $winUtilConfig -Raw | ConvertFrom-Json)) {
+            $storeDb = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.WindowsStore_8wekyb3d8bbwe\LocalState\store.db'
+            if (-not (Test-Path -LiteralPath $storeDb)) {
+                $null = New-Item -ItemType Directory -Path (Split-Path -Parent $storeDb) -Force
+                $null = New-Item -ItemType File -Path $storeDb
+            }
+        }
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\winutil.ps1" -Config $winUtilConfig
         $winUtilExit = $LASTEXITCODE
         if ($winUtilExit -eq 0) {
@@ -114,10 +124,19 @@ try {
     }
     if ($winUtilExit -ne 0) { throw "WinUtil exited with code $winUtilExit. Review the log and run this script to retry." }
     if ($appError) { throw $appError }
+    Write-Host ''
+    if ($RestoreOnly) {
+        Write-Host 'Restore step finished.' -ForegroundColor Green
+    } else {
+        Write-Host 'Setup finished. Restart Windows to finish applying the tweaks.' -ForegroundColor Green
+    }
 } catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
     Write-Host "Log $state\setup.log"
     throw
 } finally {
     Stop-Transcript | Out-Null
+    # At first sign-in this runs in its own window, which would close with the result
+    # (or the error) still on screen.
+    if (-not $RestoreOnly) { $null = Read-Host 'Press Enter to close this window' }
 }

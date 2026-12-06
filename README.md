@@ -97,7 +97,7 @@ sudo systemd-run --unit=warp-svc \
 sudo "$WARP/bin/warp-cli" connect
 ```
 
-For repeat Windows installs on this laptop, see the [Windows ISO and Restic restore guide](windows/sh1m3ji/README.md).
+For Windows installs on this laptop (and coming back from one), see the [Windows install runbook](windows/sh1m3ji/README.md).
 
 ## First boot
 

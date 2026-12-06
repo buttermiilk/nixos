@@ -7,6 +7,9 @@
 
 # Windows 11 on sh1m3ji
 
+The install steps for a person are in [README.md](README.md); keep the two in
+step when the flow changes.
+
 The build uses the official English (US) x64 Windows 11 ISO. Setup selects
 Windows 11 Pro, uses a US keyboard and Bangkok time, requests the computer name
 `sh1m3ji`, sets desktop scaling to 125% (120 DPI), skips the OOBE privacy screen
@@ -247,6 +250,26 @@ Also on 2026-12-06, against a throwaway Google Drive repository through rclone:
 restore on Windows (from NixOS and from Windows snapshots), the backup task,
 and the NixOS restore of that Windows snapshot; files stay readable from an
 unelevated session, and the tray follows a dark taskbar.
+
+On 2026-12-06 a Build-Iso image (v3) was installed end to end in QEMU (vTPM, Secure
+Boot-capable firmware, an emulated NVMe carrying the laptop's serial, NGUID and size):
+WinPE matched the disk and ran Setup unattended; the first sign-in changed the password,
+installed fonts and wallpapers, offered to retry when no key drive was found, installed
+the apps, and ran WinUtil and O&O. Four fixes came out of it, all in v4 and each
+re-checked in that VM:
+- Discord Phoenix's installer opens the app; `Start-Process -Wait` waits for the whole
+  process tree, so setup hung until Discord closed (`Run-Installer -InstallerOnly`).
+- WinUtil's DisableStoreSearch fails on a new profile without the Store's `store.db`,
+  WinUtil exits 1 and the settings task is never registered (an empty `store.db` first).
+- rustup-init picks its mode from its file name and acted as a proxy under
+  `Rustlang.Rustup-1.29.3.exe` (catalog `runAs`).
+- Windows PowerShell 5.1 refused the Oh My Posh profile under the Restricted policy
+  (user policy RemoteSigned, as PowerShell 7).
+
+The first sign-in window now waits for Enter, so an error stays readable. Offline, Visual
+Studio (5003), Vencord, Blender MCP (pip), Roblox and WinUtil's BlockAdobeNet fail; all
+of them installed once the VM was online. WinUtil's DisableBitLocker leaves C: fully
+decrypted. Not covered there: the restore from Drive and the tray (no key drive in the VM).
 
 Omit `-RestoreOnly` to resume an interrupted first sign-in. The script logs to
 `%LOCALAPPDATA%\RinSetup\setup.log`.

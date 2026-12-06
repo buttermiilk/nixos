@@ -28,10 +28,17 @@ function New-Shortcut([string]$shortcutPath, [string]$targetPath, [string]$argum
     $shortcut.Save()
 }
 
-function Run-Installer([string]$file, [string]$arguments) {
-    $launch = @{ FilePath = $file; Wait = $true; PassThru = $true }
+function Run-Installer([string]$file, [string]$arguments, [switch]$InstallerOnly) {
+    # Start-Process -Wait also waits for everything the installer starts. -InstallerOnly is for
+    # installers that open their app when done, which would otherwise hold setup until it closes.
+    $launch = @{ FilePath = $file; PassThru = $true }
+    if (-not $InstallerOnly) { $launch.Wait = $true }
     if ($arguments) { $launch.ArgumentList = $arguments }
     $result = Start-Process @launch
+    if ($InstallerOnly) {
+        $null = $result.Handle  # keeps the exit code readable after the process ends
+        $result.WaitForExit()
+    }
     if ($result.ExitCode -notin 0, 1641, 3010) {
         throw "Installer exited with code $($result.ExitCode)."
     }
@@ -109,6 +116,12 @@ Write-Host ''
         $profilePath = Join-Path $profileDir 'Microsoft.PowerShell_profile.ps1'
         [IO.File]::WriteAllText($profilePath, $profileBlock, [Text.UTF8Encoding]::new($false))
     }
+    # Windows PowerShell 5.1 defaults to Restricted, which refuses the profile above with an error
+    # in every window. RemoteSigned for this user, as PowerShell 7 uses. (The registry value is what
+    # Set-ExecutionPolicy -Scope CurrentUser writes; the cmdlet errors under a Bypass process.)
+    $policyKey = 'HKCU:\Software\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell'
+    if (-not (Test-Path -LiteralPath $policyKey)) { $null = New-Item -Path $policyKey -Force }
+    New-ItemProperty -Path $policyKey -Name ExecutionPolicy -Value 'RemoteSigned' -PropertyType String -Force | Out-Null
 }
 
 function Write-WindowsTerminalSettings {
@@ -244,11 +257,19 @@ function Install-Roblox($app, [string]$source) {
 
 function Install-DiscordPhoenix($app, [string]$source) {
     Copy-Item -LiteralPath $source -Destination (Join-Path $installerDrop 'DiscordPhoenixSetup.exe') -Force
-    Run-Installer $source $app.args
+    # The Phoenix installer opens Discord Phoenix when it finishes; close it again.
+    Run-Installer $source $app.args -InstallerOnly
     $phoenixExe = Join-Path $env:LOCALAPPDATA 'DiscordPhoenix\app\Discord.exe'
-    Get-Process -Name 'Discord' -ErrorAction SilentlyContinue | Where-Object {
-        $_.Path -and $_.Path -ieq $phoenixExe
-    } | Stop-Process -Force -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 30; $i++) {
+        $running = @(Get-Process -Name 'Discord' -ErrorAction SilentlyContinue | Where-Object {
+            $_.Path -and $_.Path -ieq $phoenixExe
+        })
+        if ($running.Count) {
+            $running | Stop-Process -Force -ErrorAction SilentlyContinue
+            break
+        }
+        Start-Sleep -Seconds 1
+    }
 }
 
 function Install-Sunbird($app, [string]$source) {
@@ -355,7 +376,23 @@ foreach ($app in $plan) {
         }
         switch ($app.kind) {
             'msi' { Run-Installer msiexec.exe "/i `"$installer`" /qn /norestart $($app.args)" }
-            'exe' { Run-Installer $installer $app.args }
+            'exe' {
+                if ($app.runAs) {
+                    # Some installers read their own file name (rustup-init acts as a rustc/cargo
+                    # proxy under any other name), so run a copy under the expected one.
+                    $named = Join-Path $env:TEMP "rin-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+                    $null = New-Item -ItemType Directory -Path $named
+                    try {
+                        $copy = Join-Path $named $app.runAs
+                        Copy-Item -LiteralPath $installer -Destination $copy
+                        Run-Installer $copy $app.args
+                    } finally {
+                        Remove-Item -LiteralPath $named -Recurse -Force -ErrorAction SilentlyContinue
+                    }
+                } else {
+                    Run-Installer $installer $app.args
+                }
+            }
             'zip' { Install-Portable $app $installer }
             'portable' { Install-Portable $app $installer }
             'pwsh' { Install-PowerShell7 $app $installer }
