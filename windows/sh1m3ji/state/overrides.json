@@ -1,0 +1,18 @@
+{
+  "registry": [
+    {
+      "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+      "name": "EnableActivityFeed",
+      "type": "DWord",
+      "value": 0,
+      "reason": "WinUtil's 'Activity History - Disable' sets 1, O&O A001 sets 0 (off); one value keeps them from undoing each other daily."
+    },
+    {
+      "path": "HKCU:\\Software\\Microsoft\\Siuf\\Rules",
+      "name": "PeriodInNanoSeconds",
+      "type": "DWord",
+      "value": 0,
+      "reason": "WinUtil's telemetry tweak deletes it, O&O M001 sets 0 (never ask for feedback)."
+    }
+  ]
+}

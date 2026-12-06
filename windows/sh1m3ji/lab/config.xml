@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Minimal FLARE-VM for the lab guest (install.ps1 -customConfig). Only listed packages install;
+  common.vm, debloat.vm and installer.vm always come along. Left out on purpose: sysinternals.vm
+  and cyberchef.vm, which pull in Visual Studio 2017 Build Tools (several GB) through
+  vcbuildtools.vm. ProcMon and CyberChef come from the custom items below instead.
+-->
+<config>
+    <envs>
+        <env name="VM_COMMON_DIR" value="%ProgramData%\_VM"/>
+        <env name="TOOL_LIST_DIR" value="%UserProfile%\Desktop\Tools"/>
+        <env name="RAW_TOOLS_DIR" value="%SystemDrive%\Tools"/>
+    </envs>
+    <packages>
+        <package name="ghidra.vm"/>
+        <package name="x64dbg.vm"/>
+        <package name="x64dbg.plugin.scyllahide.vm"/>
+        <package name="dnspyex.vm"/>
+        <package name="die.vm"/>
+        <package name="pebear.vm"/>
+        <package name="explorersuite.vm"/>
+        <package name="capa.vm"/>
+        <package name="floss.vm"/>
+        <package name="yara.vm"/>
+        <package name="upx.vm"/>
+        <package name="hxd.vm"/>
+        <package name="systeminformer.vm"/>
+        <package name="pesieve.vm"/>
+        <package name="fakenet-ng.vm"/>
+        <package name="wireshark.vm"/>
+        <package name="7zip.vm"/>
+        <package name="notepadplusplus.vm"/>
+    </packages>
+    <registry-items>
+        <registry-item name="Show known file extensions" path="HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" value="HideFileExt" type="DWord" data="0"/>
+    </registry-items>
+    <custom-items>
+        <custom-item name="Process Monitor (Microsoft-signed, without the full Sysinternals package)">
+            <cmd value="New-Item -ItemType Directory -Force C:\Tools\ProcMon | Out-Null; Invoke-WebRequest https://live.sysinternals.com/Procmon64.exe -UseBasicParsing -OutFile C:\Tools\ProcMon\Procmon64.exe; if ((Get-AuthenticodeSignature C:\Tools\ProcMon\Procmon64.exe).SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { Remove-Item C:\Tools\ProcMon\Procmon64.exe; throw 'ProcMon signature check failed' }" />
+        </custom-item>
+        <custom-item name="CyberChef (offline build, without Chrome)">
+            <cmd value="$release = Invoke-RestMethod https://api.github.com/repos/gchq/CyberChef/releases/latest; $asset = $release.assets | Where-Object name -like 'CyberChef_*.zip' | Select-Object -First 1; New-Item -ItemType Directory -Force C:\Tools\CyberChef | Out-Null; Invoke-WebRequest $asset.browser_download_url -UseBasicParsing -OutFile $env:TEMP\cyberchef.zip; Expand-Archive $env:TEMP\cyberchef.zip C:\Tools\CyberChef -Force; Remove-Item $env:TEMP\cyberchef.zip" />
+        </custom-item>
+    </custom-items>
+</config>

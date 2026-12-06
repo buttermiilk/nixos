@@ -1,0 +1,369 @@
+{
+  "version": 1,
+  "registry": [
+    {
+      "hive": "HKLM",
+      "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+      "name": "UploadUserActivities",
+      "source": "WPFTweaksActivity",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKLM",
+      "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent",
+      "name": "DisableWindowsConsumerFeatures",
+      "source": "WPFTweaksConsumerFeatures",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
+      "name": "TaskbarEndTask",
+      "source": "WPFTweaksEndTaskOnTaskbar",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKLM",
+      "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location",
+      "name": "Value",
+      "source": "WPFTweaksLocation",
+      "type": "String",
+      "value": "Deny"
+    },
+    {
+      "hive": "HKLM",
+      "key": "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Sensor\\Overrides\\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}",
+      "name": "SensorPermissionState",
+      "source": "WPFTweaksLocation",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKLM",
+      "key": "SYSTEM\\Maps",
+      "name": "AutoUpdateEnabled",
+      "source": "WPFTweaksLocation",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKLM",
+      "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Device Metadata",
+      "name": "PreventDeviceMetadataFromNetwork",
+      "source": "WPFTweaksPreventDeviceMetadataFromNetwork",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+      "name": "Enabled",
+      "source": "WPFTweaksTelemetry",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+      "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+      "source": "WPFTweaksTelemetry",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy",
+      "name": "HasAccepted",
+      "source": "WPFTweaksTelemetry",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Input\\TIPC",
+      "name": "Enabled",
+      "source": "WPFTweaksTelemetry",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\InputPersonalization",
+      "name": "RestrictImplicitInkCollection",
+      "source": "WPFTweaksTelemetry",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\InputPersonalization",
+      "name": "RestrictImplicitTextCollection",
+      "source": "WPFTweaksTelemetry",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\InputPersonalization\\TrainedDataStore",
+      "name": "HarvestContacts",
+      "source": "WPFTweaksTelemetry",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Personalization\\Settings",
+      "name": "AcceptedPrivacyPolicy",
+      "source": "WPFTweaksTelemetry",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKLM",
+      "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection",
+      "name": "AllowTelemetry",
+      "source": "WPFTweaksTelemetry",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "Start_TrackProgs",
+      "source": "WPFTweaksTelemetry",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKLM",
+      "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+      "name": "PublishUserActivities",
+      "source": "WPFTweaksTelemetry",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Siuf\\Rules",
+      "name": "NumberOfSIUFInPeriod",
+      "source": "WPFTweaksTelemetry",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Classes\\CLSID\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}",
+      "name": "System.IsPinnedToNameSpaceTree",
+      "source": "WPFTweaksRemoveHomeAndGallery",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Classes\\CLSID\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}",
+      "name": "System.IsPinnedToNameSpaceTree",
+      "source": "WPFTweaksRemoveHomeAndGallery",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "LaunchTo",
+      "source": "WPFTweaksRemoveHomeAndGallery",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKLM",
+      "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\DriverSearching",
+      "name": "SearchOrderConfig",
+      "source": "WPFTweaksRazerBlock",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKLM",
+      "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Device Installer",
+      "name": "DisableCoInstallers",
+      "source": "WPFTweaksRazerBlock",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKLM",
+      "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+      "name": "SettingsPageVisibility",
+      "source": "WPFTweaksWindowsAI",
+      "type": "String",
+      "value": "hide:aicomponents"
+    },
+    {
+      "hive": "HKLM",
+      "key": "SOFTWARE\\Policies\\WindowsNotepad",
+      "name": "DisableAIFeatures",
+      "source": "WPFTweaksWindowsAI",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKLM",
+      "key": "SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+      "name": "LongPathsEnabled",
+      "source": "WPFToggleLongPaths",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "HideFileExt",
+      "source": "WPFToggleShowExt",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "Hidden",
+      "source": "WPFToggleHiddenFiles",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\GameBar",
+      "name": "AllowAutoGameMode",
+      "source": "WPFToggleGameMode",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\GameBar",
+      "name": "AutoGameModeEnabled",
+      "source": "WPFToggleGameMode",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKLM",
+      "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+      "name": "DisableAcrylicBackgroundOnLogon",
+      "source": "WPFToggleLoginBlur",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "SOFTWARE\\Policies\\Microsoft\\Power\\PowerSettings\\f15576e8-98b7-4186-b944-eafa664402d9",
+      "name": "ACSettingIndex",
+      "source": "WPFToggleStandbyFix",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKLM",
+      "key": "SYSTEM\\CurrentControlSet\\Control\\Power",
+      "name": "PlatformAoAcOverride",
+      "source": "WPFToggleS3Sleep",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+      "name": "AppsUseLightTheme",
+      "source": "nix:theme",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+      "name": "SystemUsesLightTheme",
+      "source": "nix:theme",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKLM",
+      "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+      "name": "EnableActivityFeed",
+      "source": "override",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Siuf\\Rules",
+      "name": "PeriodInNanoSeconds",
+      "source": "override",
+      "type": "DWord",
+      "value": 0
+    }
+  ],
+  "services": [
+    {
+      "name": "lfsvc",
+      "startupType": "Disabled",
+      "source": "WPFTweaksLocation"
+    },
+    {
+      "name": "diagtrack",
+      "startupType": "Disabled",
+      "source": "WPFTweaksTelemetry"
+    },
+    {
+      "name": "WerSvc",
+      "startupType": "Disabled",
+      "source": "WPFTweaksTelemetry"
+    },
+    {
+      "name": "WSearch",
+      "startupType": "Disabled",
+      "source": "WPFTweaksDisableSearchIndexing"
+    }
+  ],
+  "timeZone": "SE Asia Standard Time",
+  "culture": "en-US",
+  "languages": [
+    {
+      "inputs": [
+        "0409:00000409"
+      ],
+      "tag": "en-US"
+    },
+    {
+      "inputs": [
+        "042A:{C2CB2CF0-AF47-413E-9780-8BC3A3C16068}{5FB02EC5-0A77-4684-B4FA-DEF8A2195628}"
+      ],
+      "tag": "vi"
+    }
+  ],
+  "jsonFiles": [
+    {
+      "path": "%LOCALAPPDATA%\\Packages\\Microsoft.WindowsTerminal_8wekyb3d8bbwe\\LocalState\\settings.json",
+      "pointer": [
+        "profiles",
+        "defaults",
+        "font",
+        "face"
+      ],
+      "value": "FantasqueSansM Nerd Font Mono"
+    },
+    {
+      "path": "%LOCALAPPDATA%\\Microsoft\\Windows Terminal\\settings.json",
+      "pointer": [
+        "profiles",
+        "defaults",
+        "font",
+        "face"
+      ],
+      "value": "FantasqueSansM Nerd Font Mono"
+    }
+  ]
+}

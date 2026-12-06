@@ -1,0 +1,10 @@
+{
+  "name": "flare",
+  "user": "analyst",
+  "processors": 4,
+  "memoryGB": { "startup": 4, "minimum": 2, "maximum": 8 },
+  "diskGB": 80,
+  "setupSwitch": "Default Switch",
+  "isolatedSwitch": "Lab (isolated)",
+  "checkpoint": "clean"
+}
