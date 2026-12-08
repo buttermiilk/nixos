@@ -23,11 +23,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796054388,
-        "narHash": "sha256-E+h1JRlqwpnecouqviZ8raACQKjjjTbqwxzTpr6xfq4=",
+        "lastModified": 1796659128,
+        "narHash": "sha256-XVjMqXasZOGvx2tLls8qkDjEJZ6GG7szdA9/lt2n52c=",
         "owner": "ipeglin",
         "repo": "artcraft-nix",
-        "rev": "4e76d890a3944762c6038ea33b25d5e9cc8ad8e4",
+        "rev": "5a9e82bbb96bd143987ec5b39392f94b9fab3e85",
         "type": "github"
       },
       "original": {
@@ -115,11 +115,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1796605578,
-        "narHash": "sha256-0Dp+AbGBVfrMje5TCYyfMOIQGVPCdTHp095FdQcy38A=",
+        "lastModified": 1796687542,
+        "narHash": "sha256-xS7sv3KfZYIUZNuN5Sg+Gu5Ezjw+QWb4PSeeD22OpV8=",
         "owner": "4evy",
         "repo": "nixcord",
-        "rev": "39b57e5a10e2b808c84459c1091fc0935e0aec53",
+        "rev": "d3a09588afbbdf76102b674be9e4dd68414e20fe",
         "type": "github"
       },
       "original": {
@@ -180,11 +180,11 @@
     "pulsar-mouse-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1795350592,
-        "narHash": "sha256-qtEpEZnJf4ijJgAV6tyV2TtR2pu2LkoeHhPZtroWplc=",
+        "lastModified": 1796663463,
+        "narHash": "sha256-FCdvBcgWgwSPzBhsyWVCD4NAUPT2mWsXEsFSUxQFmcw=",
         "owner": "packerlschupfer",
         "repo": "pulsar-mouse-linux",
-        "rev": "cf2c377c167968c561b27c95f981692837033e8a",
+        "rev": "bdd3ee8fff12b4954c968ba68b27cafea68c3496",
         "type": "github"
       },
       "original": {
