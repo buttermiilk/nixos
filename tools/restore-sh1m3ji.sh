@@ -144,8 +144,12 @@ done
 chmod 0600 "$rclone_config"
 
 export RCLONE_CONFIG="$rclone_config"
-export RCLONE_TPSLIMIT=8
-export RCLONE_TPSLIMIT_BURST=8
+export RCLONE_TPSLIMIT=20
+export RCLONE_TPSLIMIT_BURST=32
+export RCLONE_DRIVE_CHUNK_SIZE=64M
+export RCLONE_BUFFER_SIZE=32M
+export RCLONE_FAST_LIST=true
+export RCLONE_DRIVE_PACER_MIN_SLEEP=10ms
 
 if ! rclone about gdrive: >/dev/null; then
   echo "restore: Google Drive authentication or connectivity check failed" >&2
@@ -157,6 +161,7 @@ restic_command=(
   --repo "$SH1M3JI_RESTIC_REPOSITORY"
   --password-file "$restic_password"
   --option "rclone.program=$SH1M3JI_RCLONE_PROGRAM"
+  --option "rclone.connections=16"
 )
 
 if [[ "$requested_snapshot" == latest ]]; then
@@ -250,6 +255,7 @@ portable_args=(
   --home "$target$(jq -er '.linuxHome' "$portable_manifest")"
   --base-snapshot "$snapshot_id"
   --restic-option "rclone.program=$SH1M3JI_RCLONE_PROGRAM"
+  --restic-option "rclone.connections=16"
 )
 if $dry_run; then
   portable_args+=(--dry-run)

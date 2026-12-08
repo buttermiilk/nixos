@@ -8,7 +8,19 @@ $state = Join-Path $env:LOCALAPPDATA 'RinSetup'
 $null = New-Item -ItemType Directory -Path $state -Force
 Start-Transcript -LiteralPath "$state\setup.log" -Append | Out-Null
 
+if (-not ('RinSetup.Power' -as [type])) {
+    Add-Type -Namespace RinSetup -Name Power -MemberDefinition @'
+[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);
+public static void KeepAwake() { SetThreadExecutionState(0x80000003u); }
+public static void AllowSleep() { SetThreadExecutionState(0x80000000u); }
+'@
+}
+
+$awake = $false
 try {
+    # Keep the system and display awake for the whole first sign-in run.
+    [RinSetup.Power]::KeepAwake()
+    $awake = $true
     if (-not $RestoreOnly -and -not (Test-Path -LiteralPath "$state\password-changed")) {
         Write-Host 'Replace the temporary ISO password for Rin. Windows will ask you to type the new password twice.'
         & net.exe user Rin '*'
@@ -55,6 +67,15 @@ try {
             Write-Warning 'The restore was skipped. Connect the recovery key drive and run First-Logon.ps1 -RestoreOnly later.'
         }
     }
+    # Always register the backup task and tray (even if restore was skipped); the tray also
+    # surfaces declared-settings notifications and backup itself refuses to run before restore.
+    if (Test-Path -LiteralPath "$portableTools\Register-PortableBackup.ps1" -PathType Leaf) {
+        try {
+            & "$portableTools\Register-PortableBackup.ps1" -Tools $portableTools
+        } catch {
+            Write-Warning "Could not register the portable backup tray: $($_.Exception.GetBaseException().Message)"
+        }
+    }
 
     # BitLocker (TPM) with a recovery password, shown once and saved to the key drive when it is connected.
     $bitLockerError = $null
@@ -80,15 +101,23 @@ try {
     $winUtilExit = 0
     if (-not $RestoreOnly -and (Test-Path -LiteralPath $winUtilConfig) -and
         -not (Test-Path -LiteralPath "$state\winutil-applied")) {
+        $winUtilTweaks = @(Get-Content -LiteralPath $winUtilConfig -Raw | ConvertFrom-Json)
         # WPFTweaksDisableStoreSearch denies access to the Store's store.db, which a new profile
-        # only gets once the Store has run; without it the tweak (and so WinUtil) fails. An empty
-        # placeholder takes the same deny, so the Store can neither create nor read its search db.
-        if ('WPFTweaksDisableStoreSearch' -in @(Get-Content -LiteralPath $winUtilConfig -Raw | ConvertFrom-Json)) {
+        # only gets once the Store has run; without it the tweak (and so WinUtil) fails. Stop the
+        # Store if running and ensure the placeholder exists right before WinUtil runs.
+        if ('WPFTweaksDisableStoreSearch' -in $winUtilTweaks) {
+            Get-Process -Name 'WinStore.App' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
             $storeDb = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.WindowsStore_8wekyb3d8bbwe\LocalState\store.db'
             if (-not (Test-Path -LiteralPath $storeDb)) {
                 $null = New-Item -ItemType Directory -Path (Split-Path -Parent $storeDb) -Force
-                $null = New-Item -ItemType File -Path $storeDb
+                $null = New-Item -ItemType File -Path $storeDb -Force
             }
+        }
+        # WPFTweaksRemoveOneDrive can hit locked adal.dll if OneDrive processes (including OneDrive.Sync.Service) are active.
+        if ('WPFTweaksRemoveOneDrive' -in $winUtilTweaks) {
+            Get-Process -Name 'OneDrive*', 'FileCoAuth' -ErrorAction SilentlyContinue |
+                Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 1
         }
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\winutil.ps1" -Config $winUtilConfig
         $winUtilExit = $LASTEXITCODE
@@ -128,8 +157,9 @@ try {
         }
     }
     # From here on, the declared settings (generated from Nix) are kept in place at sign-in and daily.
+    # Register even if WinUtil exited non-zero on a one-time cleanup script, so declared settings stay enforced.
     $stateTools = Join-Path $env:ProgramFiles 'RinSetup\State'
-    if (-not $RestoreOnly -and $winUtilExit -eq 0 -and (Test-Path -LiteralPath "$stateTools\Register-Settings.ps1") -and
+    if (-not $RestoreOnly -and (Test-Path -LiteralPath "$stateTools\Register-Settings.ps1") -and
         -not (Test-Path -LiteralPath "$state\settings-registered")) {
         & "$stateTools\Register-Settings.ps1" -Tools $stateTools
         New-Item -ItemType File -Path "$state\settings-registered" -Force | Out-Null
@@ -157,6 +187,7 @@ try {
     Write-Host "Log $state\setup.log"
     throw
 } finally {
+    if ($awake) { [RinSetup.Power]::AllowSleep() }
     Stop-Transcript | Out-Null
     # At first sign-in this runs in its own window, which would close with the result
     # (or the error) still on screen.

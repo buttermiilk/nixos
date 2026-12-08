@@ -50,9 +50,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%SystemDrive%\RinSetup\
 
 - There should be a backup helper in the tray.
 - **Declared settings** are checked at every sign-in and daily at 12:30. A notification only appears when something had drifted and was put back.
-- **Device encryption** is turned off by the WinUtil tweaks: `manage-bde -status C:`
-  should say "Fully Decrypted". If you turn BitLocker on later, save its
-  recovery key to UwU, because a local account has nowhere else to keep it.
+- **BitLocker** is turned on automatically at first sign-in (`manage-bde -status C:` should show `Fully Encrypted` with protection `On`). Its recovery key is shown once and saved encrypted.
 - **The clock** can be 7 hours off until Windows syncs it online. NixOS keeps the hardware clock in UTC, while Windows reads it as local time.
 - This comes with a FLARE-VM lab. `C:\Program Files\RinSetup\Lab\New-LabVm.ps1`, see [NOTES.md](NOTES.md#flare-vm-lab) if you're interested.
 

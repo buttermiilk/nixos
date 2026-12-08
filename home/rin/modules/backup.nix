@@ -41,6 +41,7 @@ in
       inhibitsSleep = true;
       extraOptions = [
         "rclone.program=${lib.getExe pkgs.rclone}"
+        "rclone.connections=16"
       ];
       extraBackupArgs = [
         "--host=${manifest.hostname}"
@@ -81,8 +82,12 @@ in
         UMask = "0077";
         Environment = [
           "RCLONE_CONFIG=${rcloneConfig}"
-          "RCLONE_TPSLIMIT=8"
-          "RCLONE_TPSLIMIT_BURST=8"
+          "RCLONE_TPSLIMIT=20"
+          "RCLONE_TPSLIMIT_BURST=32"
+          "RCLONE_DRIVE_CHUNK_SIZE=64M"
+          "RCLONE_BUFFER_SIZE=32M"
+          "RCLONE_FAST_LIST=true"
+          "RCLONE_DRIVE_PACER_MIN_SLEEP=10ms"
         ];
       };
     };

@@ -23,21 +23,48 @@ try {
     $python = Join-Path $env:ProgramFiles 'Python314\python.exe'
     if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw 'Python 3.14 is not installed.' }
 
+    # Close Zen Browser cleanly before reading its SQLite profile (mirrors NixOS quiesce-zen-for-backup).
+    $zenProcs = @(Get-Process -Name 'zen' -ErrorAction SilentlyContinue)
+    if ($zenProcs.Count) {
+        Write-Host 'Closing Zen Browser before reading its profile...'
+        foreach ($proc in $zenProcs) { $null = $proc.CloseMainWindow() }
+        $deadline = (Get-Date).AddSeconds(30)
+        while ((Get-Date) -lt $deadline -and @(Get-Process -Name 'zen' -ErrorAction SilentlyContinue).Count) {
+            Start-Sleep -Seconds 1
+        }
+        if (@(Get-Process -Name 'zen' -ErrorAction SilentlyContinue).Count) {
+            throw 'Zen Browser did not exit cleanly before backup.'
+        }
+    }
+
     $env:PATH = "$tools\bin;$env:PATH"
     $env:RESTIC_REPOSITORY = $settings.repository
     $env:RESTIC_PASSWORD_FILE = "$state\restic-password"
     $env:RCLONE_CONFIG = "$state\rclone.conf"
-    $env:RCLONE_TPSLIMIT = '8'
-    $env:RCLONE_TPSLIMIT_BURST = '8'
+    $env:RCLONE_TPSLIMIT = '20'
+    $env:RCLONE_TPSLIMIT_BURST = '32'
+    $env:RCLONE_DRIVE_CHUNK_SIZE = '64M'
+    $env:RCLONE_BUFFER_SIZE = '32M'
+    $env:RCLONE_FAST_LIST = 'true'
+    $env:RCLONE_DRIVE_PACER_MIN_SLEEP = '10ms'
     $arguments = @(
         '-I', '-X', 'utf8', "$tools\sh1m3ji_portable.py", 'windows-backup',
         '--manifest', "$state\portable.json",
         '--restic', "$tools\bin\restic.exe",
         '--use-fs-snapshot'
     )
+    if ($settings.repository -like 'rclone:*') {
+        $arguments += @('--restic-option', 'rclone.connections=16')
+    }
     if ($DryRun) { $arguments += '--dry-run' }
-    & $python @arguments | Out-Host
-    $code = $LASTEXITCODE
+    $prevErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $python @arguments 2>&1 | ForEach-Object { "$_" } | Out-Host
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevErrorAction
+    }
     if ($code -ne 0) { throw "Portable backup failed with exit code $code." }
 } finally {
     Stop-Transcript | Out-Null

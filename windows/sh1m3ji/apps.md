@@ -5,7 +5,7 @@ recorded once the selection is set.
 
 ## Desktop apps
 
-- [ ] Zen Browser (Beta)
+- [x] Zen Browser (Beta)
 - [ ] Google Chrome
 - [ ] Thunderbird
 - [x] Discord

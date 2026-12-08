@@ -52,6 +52,7 @@
         nativeBuildInputs = [
           pkgs.age
           pkgs.python3
+          pkgs.rclone
           pkgs.restic
         ];
       }

@@ -325,3 +325,44 @@ to a stand-in key drive. With Secure Boot off, adding the TPM protector fails wi
 laptop. The VM disk could not hold a full encryption pass, so "protection On" after `-Finish`
 was not observed. In WinPE, a disk whose Windows partition is unreadable stops the install,
 and a Linux-type partition is still erased without asking.
+
+## Hardware v7 findings and v10 fixes
+
+`sh1m3ji-v7` was tested on the laptop (log on `UwU`, 2026-12-07). BitLocker protection
+enabled cleanly (`BitLocker protection is on.`), along with fonts and all apps except
+Vencord. Fixes applied and VM-verified for v10:
+
+- **Faster restore (Windows and NixOS):** `sh1m3ji_portable.py` now starts one shared,
+  authenticated local `rclone serve restic --append-only` daemon per `rclone:` restore run
+  (`--fast-list`, `--drive-chunk-size 64M`, `--buffer-size 32M`, `--tpslimit 20`,
+  `--tpslimit-burst 32`, `--drive-pacer-min-sleep 10ms`, `rest.connections=16`) instead of
+  spawning a cold `rclone` process per item over Windows stdio pipes, and streams
+  `restic restore --verbose=1` progress live. NixOS's `restore-sh1m3ji.sh` and
+  `home/rin/modules/backup.nix` use the same tuned rclone/restic settings.
+  `Restore-Portable.ps1` temporarily excludes `%USERPROFILE%` from Defender real-time
+  scanning (`ExclusionPath`) and stops `WSearch` during restore (restoring both in
+  `finally`), which cut real Google Drive restore time on `Documents/Dev/open-vt` (6,551
+  files, 1 GiB) from 75.8s cold / 45.6s warm down to 15.1–22.6s (45–68 MB/s).
+- **Wake lock & strict retry prompt:** `First-Logon.ps1` and `Restore-Portable.ps1` hold a
+  `SetThreadExecutionState` display+system wake lock (`0x80000003u` via C# helpers to avoid
+  PowerShell 5.1 signed `Int32` overflow). `Restore-Portable.ps1` captures stderr into
+  `setup.log`, flushes buffered keys, and prompts strictly `[Y/N]` (suppressing Enter and
+  all other keys) so waking the screen cannot accidentally restart a restore.
+- **Tray & settings registration:** `First-Logon.ps1` now registers `\RinSetup\Portable backup`
+  and `\RinSetup\Portable backup tray` unconditionally (even if restore was skipped), and
+  registers `\RinSetup\Apply settings` even if WinUtil exited non-zero on a one-time script.
+- **Vencord & WinUtil fixes:** `Install-Vencord` waits for Discord's `app.asar`, stops
+  running Discord processes, and logs CLI output. `First-Logon.ps1` stops `WinStore.App`
+  before creating the `store.db` placeholder and stops `OneDrive*` (including
+  `OneDrive.Sync.Service`, which held `adal.dll` open) and `FileCoAuth` before
+  `WPFTweaksRemoveOneDrive`.
+- **Sunbird Defender exclusion:** `Install-Sunbird` adds Defender path exclusions for
+  `%LOCALAPPDATA%\Sunbird` and the staged `SunbirdSetup.exe` before copying binaries.
+- **Zen Browser (Beta) portability:** Added `Zen Browser (Beta)` (`1.25.1b`) to `apps.json`
+  with mirrored `distribution\policies.json` extensions. `Install-ZenBrowser` lets Zen
+  generate its exact Windows install hash in `installs.ini`, then rewrites `installs.ini`
+  and `profiles.ini` (`Locked=1`) to point to `Profiles/default` and removes any empty dummy
+  profile so first launch uses the restored profile and skips onboarding when
+  `zen.welcome-screen.seen` is set. `sh1m3ji_portable.py` supports the `AppData` Windows
+  base and strips OS-bound `compatibility.ini`/`pkcs11.txt`/lock files on cross-OS restore;
+  `Backup-Portable.ps1` closes `zen` cleanly before backing up.

@@ -13,15 +13,19 @@ Standard library only: the same file runs from Nix and from Windows' Python.
 """
 
 import argparse
+import contextlib
 import datetime
 import json
 import os
 import re
+import secrets
 import shutil
+import socket
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path, PurePosixPath
 
 KEY_RELATIVE = ("Machine Backup Files", "sh1m3ji-age-pq-recovery.txt")
@@ -30,7 +34,7 @@ AGE_HEADER = b"age-encryption.org/v1"
 INDEX_RELATIVE = ".sh1m3ji/portable-index.json"
 RESTORED_MARKER = ".sh1m3ji/restored"
 PROFILE_TAG = "profile:"
-WINDOWS_BASES = ("Profile", "Documents", "Downloads", "Pictures", "Videos", "GnuPG")
+WINDOWS_BASES = ("Profile", "AppData", "Documents", "Downloads", "Pictures", "Videos", "GnuPG")
 ITEM_KEYS = {"id", "linux", "windows", "sops", "exclude", "secret"}
 ID_PATTERN = re.compile(r"[a-z0-9][a-z0-9-]*")
 SOPS_EXPRESSION = re.compile(r'(\["[^"\]]+"\])+')
@@ -380,6 +384,8 @@ def windows_target(item, test_root=None):
         directory = Path(test_root) / base
     elif base == "Profile":
         directory = Path(os.environ["USERPROFILE"])
+    elif base == "AppData":
+        directory = Path(os.environ["APPDATA"])
     elif base == "GnuPG":
         directory = gnupg_home()
     else:
@@ -500,6 +506,60 @@ def local_nodes(root):
     return nodes
 
 
+@contextlib.contextmanager
+def shared_rclone_server(repository, rclone_program="rclone", append_only=True):
+    """Run one authenticated local `rclone serve restic` daemon for an `rclone:` repository.
+
+    Reusing a single rclone server across all restic invocations keeps Google Drive's
+    listed-object cache (`--cache-objects`, enabled by default) hot in memory instead of
+    cold-listing Drive on every restic call, and avoids Windows stdio pipe overhead.
+    """
+    if not repository or not repository.startswith("rclone:"):
+        yield repository, []
+        return
+    remote = repository[len("rclone:"):]
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    user = secrets.token_hex(8)
+    password = secrets.token_hex(16)
+    command = [
+        rclone_program, "serve", "restic", remote,
+        "--addr", f"127.0.0.1:{port}",
+        "--user", user, "--pass", password,
+        "--fast-list",
+        "--drive-chunk-size", "64M", "--buffer-size", "32M",
+        "--tpslimit", "20", "--tpslimit-burst", "32",
+        "--drive-pacer-min-sleep", "10ms",
+    ]
+    if append_only:
+        command.append("--append-only")
+    process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    try:
+        deadline = time.monotonic() + 20.0
+        ready = False
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                detail = (process.stderr.read() or b"").decode("utf-8", "replace").strip()
+                raise PortableError(f"rclone serve restic exited early ({process.returncode}): {detail}")
+            try:
+                with socket.create_connection(("127.0.0.1", port), timeout=0.5):
+                    ready = True
+                    break
+            except OSError:
+                time.sleep(0.2)
+        if not ready:
+            raise PortableError("rclone serve restic did not start listening in time")
+        yield f"rest:http://{user}:{password}@127.0.0.1:{port}/", ["rest.connections=16"]
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+
+
 def restore_tree(restic, snapshot, path, target, excludes, target_os, origin, tree=None):
     target.mkdir(parents=True, exist_ok=True)
     patterns = list(excludes) + list(WINDOWS_METADATA)
@@ -524,6 +584,7 @@ def restore_tree(restic, snapshot, path, target, excludes, target_os, origin, tr
         restic.run(
             "restore", f"{snapshot['id']}:{path}", "--target", str(target),
             "--overwrite", "always", "--delete", "--exclude-file", str(exclude_file),
+            "--verbose=1", capture=False,
         )
 
 
@@ -544,7 +605,10 @@ def restore_files(restic, snapshot, jobs, staging_parent):
         includes = staging / ".includes"
         includes.write_text("".join(f"{path}\n" for path, _ in jobs), encoding="utf-8")
         try:
-            restic.run("restore", snapshot["id"], "--target", str(staging / "tree"), "--include-file", str(includes))
+            restic.run(
+                "restore", snapshot["id"], "--target", str(staging / "tree"),
+                "--include-file", str(includes), "--verbose=1", capture=False,
+            )
         except PortableError as error:
             return {target: error for _, target in jobs}
         for path, target in jobs:
@@ -583,9 +647,29 @@ def restore_sops_item(args, item, target):
 
 def restore(args):
     manifest = load_manifest(args.manifest)
+    rclone_program = "rclone"
+    restic_options = []
+    for option in args.restic_option:
+        if option.startswith("rclone.program="):
+            rclone_program = option.split("=", 1)[1]
+        else:
+            restic_options.append(option)
+    original_repo = os.environ.get("RESTIC_REPOSITORY", "")
+    with shared_rclone_server(original_repo, rclone_program=rclone_program, append_only=True) as (repo_url, extra_opts):
+        if repo_url != original_repo:
+            os.environ["RESTIC_REPOSITORY"] = repo_url
+            restic_options = [opt for opt in restic_options if not opt.startswith("rclone.")] + extra_opts
+        try:
+            _restore_with_repo(args, manifest, restic_options)
+        finally:
+            if repo_url != original_repo:
+                os.environ["RESTIC_REPOSITORY"] = original_repo
+
+
+def _restore_with_repo(args, manifest, restic_options):
     # Read-only and run while this machine is the only one using the repository, so no
     # lock files: on Google Drive each lock costs two more round trips per restic run.
-    restic = Restic(args.restic, args.restic_option, no_lock=True)
+    restic = Restic(args.restic, restic_options, no_lock=True)
     items = [item for item in manifest["items"] if item_target(item, args.os, args.home, args.windows_root)]
     base_time = None
     if args.base_snapshot:
@@ -658,6 +742,13 @@ def restore(args):
             log(f"{identifier}: restore failed: {errors[identifier]}")
             continue
         try:
+            # Gecko/Zen profiles carry OS-specific paths in compatibility.ini and pkcs11.txt;
+            # removing them on cross-OS restore lets the browser regenerate them cleanly.
+            if job["type"] == "dir" and job["origin"] != args.os and (target / "prefs.js").is_file():
+                for stale in ("compatibility.ini", "pkcs11.txt", "lock", ".parentlock", "parent.lock"):
+                    stale_path = target / stale
+                    if stale_path.is_file() or stale_path.is_symlink():
+                        stale_path.unlink()
             if args.os == "linux" and job["origin"] == "windows":
                 normalize_linux_modes(target, job["item"].get("secret", False), owner)
             elif args.os == "linux" and owner:
@@ -737,13 +828,16 @@ def windows_setup(args):
             RESTIC_REPOSITORY=repository,
             RESTIC_PASSWORD_FILE=str(state / "restic-password"),
             RCLONE_CONFIG=str(state / "rclone.conf"),
-            RCLONE_TPSLIMIT="8", RCLONE_TPSLIMIT_BURST="8",
+            RCLONE_TPSLIMIT="20", RCLONE_TPSLIMIT_BURST="32",
+            RCLONE_DRIVE_CHUNK_SIZE="64M", RCLONE_BUFFER_SIZE="32M",
+            RCLONE_FAST_LIST="true", RCLONE_DRIVE_PACER_MIN_SLEEP="10ms",
         )
         log("backup credentials stored in " + str(state))
+        restic_options = [f"rclone.program={binary('rclone')}"] if repository.startswith("rclone:") else []
         restore(argparse.Namespace(
             os="windows", manifest=str(state / "portable.json"), home=None, base_snapshot=None,
             secrets_file=secrets_file, age_key=key, windows_root=args.windows_root,
-            restic=binary("restic"), restic_option=[],
+            restic=binary("restic"), restic_option=restic_options,
             sops=sops, dry_run=args.dry_run, no_lock=args.dry_run,
         ))
     finally:

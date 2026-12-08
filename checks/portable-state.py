@@ -291,6 +291,26 @@ def test_restore(work, env):
                    "--windows-root", windows_root) == 0, "Windows restore over existing metadata failed")
     check((documents / "desktop.ini").exists(), "Windows restore deleted desktop.ini")
 
+    # Exercise the shared `rclone serve restic` loopback daemon and its CLI flags against a local remote.
+    rclone_conf = work / "rclone.conf"
+    rclone_conf.write_text("[local]\ntype = local\n", encoding="utf-8")
+    rclone_root = work / "rclone-windows-root"
+    prev_repo = os.environ["RESTIC_REPOSITORY"]
+    prev_rclone = os.environ.get("RCLONE_CONFIG")
+    os.environ["RESTIC_REPOSITORY"] = f"rclone:local:{work / 'repo'}"
+    os.environ["RCLONE_CONFIG"] = str(rclone_conf)
+    try:
+        check(run_tool("restore", "--os", "windows", "--manifest", manifest, "--home", target,
+                       "--windows-root", rclone_root) == 0, "rclone loopback restore failed")
+        check((rclone_root / "Documents/Dev/p/src/a.rs").read_text() == "old source\n",
+              "rclone loopback restore missed Documents content")
+    finally:
+        os.environ["RESTIC_REPOSITORY"] = prev_repo
+        if prev_rclone is None:
+            os.environ.pop("RCLONE_CONFIG", None)
+        else:
+            os.environ["RCLONE_CONFIG"] = prev_rclone
+
 
 def main():
     with tempfile.TemporaryDirectory(prefix="portable-check-") as directory:

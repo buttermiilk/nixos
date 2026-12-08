@@ -272,10 +272,172 @@ function Install-DiscordPhoenix($app, [string]$source) {
     }
 }
 
+function Install-Vencord($app, [string]$source) {
+    # DiscordSetup.exe --silent may still be unpacking or have launched Discord.exe, which locks app.asar.
+    $discordDir = Join-Path $env:LOCALAPPDATA 'Discord'
+    for ($i = 0; $i -lt 30; $i++) {
+        $asar = Get-ChildItem -Path "$discordDir\app-*\resources\app.asar" -File -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+        if ($asar) { break }
+        Start-Sleep -Seconds 1
+    }
+    Get-Process -Name 'Discord' -ErrorAction SilentlyContinue | Where-Object {
+        $_.Path -and $_.Path -like "$discordDir\*"
+    } | Stop-Process -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 1
+
+    $prevErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $argList = $app.args -split '\s+'
+        $output = & $source @argList 2>&1
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevErrorAction
+    }
+    if ($output) { $output | ForEach-Object { Write-Host "$_" } }
+    if ($code -ne 0) {
+        throw "Installer exited with code $code."
+    }
+}
+
+function Install-ZenBrowser($app, [string]$source) {
+    Run-Installer $source $app.args
+
+    $zenExe = @(
+        (Join-Path $env:ProgramFiles 'Zen Browser\zen.exe'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\Zen Browser\zen.exe')
+    ) | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    if (-not $zenExe) { throw 'Zen Browser installed, but zen.exe was not found.' }
+
+    # Mirror NixOS home/rin/modules/browser.nix policies and force-installed extensions.
+    $extensionSlugs = [ordered]@{
+        'firefox@tampermonkey.net'      = 'tampermonkey'
+        '@windscribeff'                 = 'windscribe'
+        'addon@darkreader.org'          = 'darkreader'
+        'sponsorBlocker@ajay.app'       = 'sponsorblock'
+        'authenticator@mymindstorm'     = 'auth-helper'
+        'redirector@einaregilsson.com'  = 'redirector'
+        'deArrow@ajay.app'              = 'dearrow'
+        'uBlock0@raymondhill.net'       = 'ublock-origin'
+    }
+    $extensionSettings = [ordered]@{}
+    foreach ($id in $extensionSlugs.Keys) {
+        $slug = $extensionSlugs[$id]
+        $extensionSettings[$id] = [ordered]@{
+            install_url       = "https://addons.mozilla.org/firefox/downloads/latest/$slug/latest.xpi"
+            installation_mode = 'force_installed'
+        }
+    }
+    $policiesDir = Join-Path (Split-Path -Parent $zenExe) 'distribution'
+    $null = New-Item -ItemType Directory -Path $policiesDir -Force
+    $policies = [ordered]@{
+        policies = [ordered]@{
+            DisableTelemetry        = $true
+            DontCheckDefaultBrowser = $true
+            ExtensionSettings       = $extensionSettings
+        }
+    }
+    [IO.File]::WriteAllText(
+        (Join-Path $policiesDir 'policies.json'),
+        ($policies | ConvertTo-Json -Depth 6),
+        [Text.UTF8Encoding]::new($false)
+    )
+
+    # Bind Zen's exact Windows install hash to Profiles/default so first launch does not
+    # replace a restored profile with a brand-new empty one.
+    $zenData = Join-Path $env:APPDATA 'zen'
+    $defaultProfile = Join-Path $zenData 'Profiles\default'
+    $null = New-Item -ItemType Directory -Path $defaultProfile -Force
+    foreach ($stale in 'compatibility.ini', 'pkcs11.txt', 'lock', '.parentlock', 'parent.lock') {
+        Remove-Item -LiteralPath (Join-Path $defaultProfile $stale) -Force -ErrorAction SilentlyContinue
+    }
+
+    $installsPath = Join-Path $zenData 'installs.ini'
+    $profilesPath = Join-Path $zenData 'profiles.ini'
+    $hashes = @()
+    $dummyFolders = @()
+    $bootstrapped = $false
+    if (-not (Test-Path -LiteralPath $installsPath -PathType Leaf)) {
+        $bootstrapped = $true
+        $proc = Start-Process -FilePath $zenExe -ArgumentList '--headless' -PassThru
+        try {
+            $deadline = (Get-Date).AddSeconds(20)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath $installsPath -PathType Leaf)) {
+                Start-Sleep -Milliseconds 500
+            }
+            Start-Sleep -Seconds 1
+        } finally {
+            Get-Process -Name 'zen' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            if ($proc -and -not $proc.HasExited) { $proc.WaitForExit(5000) | Out-Null }
+            Start-Sleep -Seconds 1
+        }
+    }
+    if (Test-Path -LiteralPath $installsPath -PathType Leaf) {
+        foreach ($line in (Get-Content -LiteralPath $installsPath)) {
+            if ($line -match '^\[([0-9A-Fa-f]+)\]\s*$') {
+                $hashes += $Matches[1]
+            } elseif ($line -match '^Default=(.+)$') {
+                $rel = $Matches[1].Trim()
+                if ($rel -and $rel -ine 'Profiles/default' -and $rel -ine 'Profiles\default') {
+                    $dummyFolders += Join-Path $zenData ($rel.Replace('/', '\'))
+                }
+            }
+        }
+    }
+    if ($bootstrapped) {
+        $dummyFolders += @(Get-ChildItem -LiteralPath (Join-Path $zenData 'Profiles') -Directory -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -ine 'default' } | Select-Object -ExpandProperty FullName)
+    }
+    foreach ($dummy in ($dummyFolders | Sort-Object -Unique)) {
+        if (Test-Path -LiteralPath $dummy -PathType Container) {
+            Remove-Item -LiteralPath $dummy -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    $profilesIni = @()
+    $installsIni = @()
+    foreach ($hash in ($hashes | Sort-Object -Unique)) {
+        $installsIni += "[$hash]"
+        $installsIni += 'Default=Profiles/default'
+        $installsIni += 'Locked=1'
+        $installsIni += ''
+        $profilesIni += "[Install$hash]"
+        $profilesIni += 'Default=Profiles/default'
+        $profilesIni += 'Locked=1'
+        $profilesIni += ''
+    }
+    $profilesIni += @(
+        '[Profile0]',
+        'Name=default',
+        'IsRelative=1',
+        'Path=Profiles/default',
+        'Default=1',
+        '',
+        '[General]',
+        'StartWithLastProfile=1',
+        'Version=2'
+    )
+    [IO.File]::WriteAllText($profilesPath, ($profilesIni -join "`r`n") + "`r`n", [Text.UTF8Encoding]::new($false))
+    if ($installsIni.Count) {
+        [IO.File]::WriteAllText($installsPath, ($installsIni -join "`r`n") + "`r`n", [Text.UTF8Encoding]::new($false))
+    }
+}
+
 function Install-Sunbird($app, [string]$source) {
-    Copy-Item -LiteralPath $source -Destination (Join-Path $installerDrop 'SunbirdSetup.exe') -Force
     $sunbirdHome = Join-Path $env:LOCALAPPDATA 'Sunbird'
     $null = New-Item -ItemType Directory -Path $sunbirdHome -Force
+    $stagedDrop = Join-Path $installerDrop 'SunbirdSetup.exe'
+    # Exclude Sunbird's directory and staged copy before writing binaries so Defender does not
+    # false-positively quarantine sunbird.exe / phoenix.dll (open-source Discord Phoenix loader).
+    foreach ($excludePath in $sunbirdHome, $stagedDrop) {
+        try {
+            Add-MpPreference -ExclusionPath $excludePath -ErrorAction Stop
+        } catch {
+            Write-Warning "Could not add Defender exclusion for ${excludePath}: $($_.Exception.Message)"
+        }
+    }
+    Copy-Item -LiteralPath $source -Destination $stagedDrop -Force
     $launcher = Join-Path $sunbirdHome 'sunbird.exe'
     Copy-Item -LiteralPath $source -Destination $launcher -Force
 
@@ -402,6 +564,8 @@ foreach ($app in $plan) {
             'roblox' { Install-Roblox $app $installer }
             'discord-phoenix' { Install-DiscordPhoenix $app $installer }
             'sunbird' { Install-Sunbird $app $installer }
+            'vencord' { Install-Vencord $app $installer }
+            'zen-browser' { Install-ZenBrowser $app $installer }
             { $_ -in 'appx', 'appx-zip' } { Install-Appx $app $installer }
             'blender-mcp' { Install-BlenderMcp $app $installer }
             'visualstudio' { Install-VisualStudio $app }
