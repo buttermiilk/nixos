@@ -27,9 +27,9 @@
     "hash": "sha256-kYxrsccJRw5N58KVdM3NncuODO2F9MVPIW9zNQQOWrA="
   },
   "tosu": {
-    "version": "4.26.3",
-    "url": "https://github.com/tosuapp/tosu/releases/download/v4.26.3/tosu-linux-v4.26.3.zip",
-    "hash": "sha256-gfN571grBShJe3Fc6Ka/Tg77Vo686EMKeuhCi7ruj4s="
+    "version": "4.27.0",
+    "url": "https://github.com/tosuapp/tosu/releases/download/v4.27.0/tosu-linux-v4.27.0.zip",
+    "hash": "sha256-JgQe24i/FrVvxRzay0TAeYVvEUBVXJ3IJhupAUHBrGc="
   },
   "lanzaboote": {
     "version": "1.2.0",
