@@ -3,11 +3,11 @@
     "antigravity": {
       "flake": false,
       "locked": {
-        "lastModified": 1797034662,
-        "narHash": "sha256-NCbifbDFrdXg3bO0JOfzC81J3qr1I8Z18gbXR/qvILs=",
+        "lastModified": 1797116464,
+        "narHash": "sha256-m/bk4I9ks8oJleA2nwFWxeuRFDzuR1MF6LFL+uUDKKw=",
         "owner": "jacopone",
         "repo": "antigravity-nix",
-        "rev": "50c80ee78a7725555ed496cd00c1bf8fb3ffa2eb",
+        "rev": "a6ebb37124ae7097ec03dc864035ff6c9824d642",
         "type": "github"
       },
       "original": {
@@ -115,11 +115,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1797095529,
-        "narHash": "sha256-jG3PoYyPjYgLNiqG5U9UqMKnpd97aaarb5fgnW/smPM=",
+        "lastModified": 1797141599,
+        "narHash": "sha256-NPNbieDi5o8gBZZct8nBDxuNvoTEXfXyunYBTnBAx4Q=",
         "owner": "4evy",
         "repo": "nixcord",
-        "rev": "262ba2d685ac73de87e83977a3e3af3095c9a6cf",
+        "rev": "0252edc68bd9fb291c1aa6cb1f5fa6eeb5d41a6d",
         "type": "github"
       },
       "original": {
