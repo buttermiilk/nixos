@@ -16,15 +16,15 @@
     "hash": "sha256-OXZsRWItuWBU/A4OYNf4pvSlt9U3oIuLGUNZ+41ukYs="
   },
   "discord-phoenix": {
-    "version": "0.1.0.2498",
-    "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.1/full.distro",
-    "hash": "sha256-HBLOjhvHxbapC8wt4s+F9R3gOUfHZTjxF+Q3zo+lI9c="
+    "version": "2.0.100825",
+    "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.100825/full.distro",
+    "hash": "sha256-DXwvix5nLvluDtKT46Urf/IEvJfuE2pXh/3+V73aVAI="
   },
   "sunbird": {
-    "version": "2026.12.06.0103-54433f4",
+    "version": "2026.12.10.0213-d4ea59d",
     "url": "https://github.com/sunbird-tools/sunbird.git",
-    "rev": "54433f4ea800e0b234d1e1b748f8057f62fd5dc3",
-    "hash": "sha256-kYxrsccJRw5N58KVdM3NncuODO2F9MVPIW9zNQQOWrA="
+    "rev": "d4ea59d6f6f4faaaaa09c49eb0a82a68ba77b913",
+    "hash": "sha256-4G+lNdZbcyBSVTqZYVZR59xyRsfOA+SivIZrRrJnpDc="
   },
   "tosu": {
     "version": "4.27.0",

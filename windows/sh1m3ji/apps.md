@@ -28,6 +28,10 @@ recorded once the selection is set.
 - [x] Windows Terminal (counterpart for Kitty)
 - [ ] Remote Desktop client (counterpart for Remmina)
 - [x] 7-Zip (for the ZIP/unzip tools)
+- [x] AltSnap (Super+drag move and resize)
+- [x] Flow Launcher (Super+D launcher)
+- [x] AutoHotkey v2 (desktop keybinds and cursor clamp)
+- [x] Virtual Display Driver (off-screen streaming)
 
 ## Games and tools
 

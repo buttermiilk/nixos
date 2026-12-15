@@ -251,6 +251,11 @@ try {
     $null = New-Item -ItemType Directory -Path $labTools -Force
     Copy-Item -Path "$PSScriptRoot\lab\*" -Destination $labTools
 
+    # Desktop feel scripts and configs at C:\Program Files\RinSetup\Desktop (AltSnap, AHK v2, VDD, Brick Red accent).
+    $desktopTools = Join-Path $media 'sources\$OEM$\$1\Program Files\RinSetup\Desktop'
+    $null = New-Item -ItemType Directory -Path $desktopTools -Force
+    Copy-Item -Path "$PSScriptRoot\desktop\*" -Destination $desktopTools
+
     # Generate a concise 6-character temporary password (replaced at first sign-in).
     $alphabet = 'abcdefghijkmnopqrstuvwxyz23456789'
     $random = New-Object byte[] 6

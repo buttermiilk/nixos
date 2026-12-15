@@ -12,8 +12,8 @@ let
     inherit (source) url rev hash;
     fetchSubmodules = false;
   };
-  sunhookRev = "00b86444ca620a3ace02d873099226223cf74e7b";
-  sunhookHash = "sha256-L+jdNOxBJk/IEWLqXAP7F3DKBGcfYJKshP7riRJ/VrI=";
+  sunhookRev = "76bcec8a0327cc9bc8bd3015106879b45590a902";
+  sunhookHash = "sha256-h/p1DNJd2gfhzq351GmE03WPmHyIEtfkspYdRi4NB8g=";
   sunhookSrc = fetchgit {
     url = "https://github.com/sunbird-tools/sunhook.git";
     rev = sunhookRev;
@@ -45,12 +45,8 @@ rustPlatform.buildRustPackage {
 
   patches = [ ./sunbird-scroll-scale.patch ];
 
-  # crates/runtime/build.rs reads git log for PHOENIX_VERSION and falls back to
-  # "0" without .git; bake in the pinned commit date and short hash instead.
-  postPatch = ''
-    substituteInPlace crates/runtime/build.rs \
-      --replace-fail '"0".to_owned()' '"${source.version}".to_owned()'
-  '';
+  # crates/runtime/build.rs reads SUNBIRD_VERSION when .git is absent.
+  SUNBIRD_VERSION = source.version;
 
   # Keep rusqlite's private bundled SQLite instead of dynamically linking
   # libsqlite3 into Discord's global LD_PRELOAD symbol namespace, and expose

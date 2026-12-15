@@ -13,6 +13,27 @@
       "type": "DWord",
       "value": 0,
       "reason": "WinUtil's telemetry tweak deletes it, O&O M001 sets 0 (never ask for feedback)."
+    },
+    {
+      "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "TaskbarLocation",
+      "type": "DWord",
+      "value": 1,
+      "reason": "Keep the Windows 11 26H2 taskbar at the top of the screen."
+    },
+    {
+      "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "TaskbarAl",
+      "type": "DWord",
+      "value": 0,
+      "reason": "Keep taskbar icons aligned to the left."
+    },
+    {
+      "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "MMTaskbarEnabled",
+      "type": "DWord",
+      "value": 0,
+      "reason": "Keep the taskbar on the primary display only so the Virtual Display Driver does not get a second taskbar."
     }
   ]
 }

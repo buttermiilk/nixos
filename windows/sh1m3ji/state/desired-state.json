@@ -304,6 +304,30 @@
       "source": "override",
       "type": "DWord",
       "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "TaskbarLocation",
+      "source": "override",
+      "type": "DWord",
+      "value": 1
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "TaskbarAl",
+      "source": "override",
+      "type": "DWord",
+      "value": 0
+    },
+    {
+      "hive": "HKCU",
+      "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+      "name": "MMTaskbarEnabled",
+      "source": "override",
+      "type": "DWord",
+      "value": 0
     }
   ],
   "services": [

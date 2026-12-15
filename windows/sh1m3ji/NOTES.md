@@ -366,3 +366,31 @@ Vencord. Fixes applied and VM-verified for v10:
   `zen.welcome-screen.seen` is set. `sh1m3ji_portable.py` supports the `AppData` Windows
   base and strips OS-bound `compatibility.ini`/`pkcs11.txt`/lock files on cross-OS restore;
   `Backup-Portable.ps1` closes `zen` cleanly before backing up.
+
+## Desktop feel and Virtual Display Driver (v11)
+
+`windows/sh1m3ji/desktop/` adds a floating-first, i3-inspired desktop layer without
+Windhawk or a tiling WM, staged to `C:\Program Files\RinSetup\Desktop`:
+
+- **AltSnap 1.68** (`\RinSetup\AltSnap`, elevated): `Super + LeftDrag` moves and
+  `Super + RightDrag` resizes any window (`Hotkeys=5B 5C`, `AutoFocus=1`, `Aero=0` so
+  dragging windows off-screen never triggers Aero snap).
+- **AutoHotkey v2 2.0.34** (`\RinSetup\Desktop hotkeys`, elevated, launching apps
+  de-elevated via Explorer COM `IShellDispatch2`): `Super+Q` close active window,
+  `Super+F` toggle Always-on-Top, `Super+Return` Windows Terminal, `Super+Shift+Return`
+  borderless fullscreen toggle, `Super+D` Flow Launcher (overrides Show Desktop),
+  `Super+Alt+M` manual toggle for the primary-monitor cursor clamp.
+- **Flow Launcher 2.1.4** (`\RinSetup\Flow Launcher`, limited): portable install under
+  `%LOCALAPPDATA%\Programs\RinSetup\FlowLauncher` with pre-seeded `Settings.json`
+  (`FirstLaunch=false`, `HideOnStartup=true`, `StartFlowLauncherOnSystemStartup=false`).
+- **Theme and taskbar** (`Set-DesktopStyle.ps1` + `state/overrides.json`): Brick Red
+  `#D13438` accent color and 32-byte `AccentPalette`, top taskbar
+  (`TaskbarLocation=1`, native on Windows 11 26H2 Build 26300), left-aligned taskbar
+  icons (`TaskbarAl=0`), and single-monitor taskbar (`MMTaskbarEnabled=0`).
+- **Virtual Display Driver 26.12.3** (`C:\VirtualDisplayDriver`, installed silently with
+  `NefCon 1.21.1` after trusting `MttVDD.cat`'s SignPath Foundation signing certificate):
+  creates a single `1024×1080 @ 60 Hz` virtual monitor aligned at `(primaryWidth, 0)` with
+  DPI matched to the primary display (125%) so dragging windows like `osu!` off the right
+  edge keeps DWM rendering live for streaming without a DPI resize jump. `sh1m3ji-hotkeys.ahk`
+  runs a `WH_MOUSE_LL` hook clamping the cursor to the primary display whenever that narrow
+  right-edge virtual display is active.

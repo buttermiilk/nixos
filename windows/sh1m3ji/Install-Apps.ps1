@@ -1,6 +1,7 @@
 param([switch]$RestorePrerequisitesOnly)
 
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 $assets = Join-Path $PSScriptRoot 'Apps'
 if (-not (Test-Path -LiteralPath "$assets\install.json" -PathType Leaf)) { return }
 
@@ -501,6 +502,124 @@ function Install-Appx($app, [string]$source) {
     }
 }
 
+function Install-AltSnap($app, [string]$source) {
+    $desktopTools = Join-Path $env:ProgramFiles 'RinSetup\Desktop'
+    $dir = Join-Path $desktopTools 'AltSnap'
+    $null = New-Item -ItemType Directory -Path $dir -Force
+    Expand-Archive -LiteralPath $source -DestinationPath $dir -Force
+    $iniSource = Join-Path $desktopTools 'AltSnap.ini'
+    if (Test-Path -LiteralPath $iniSource -PathType Leaf) {
+        Copy-Item -LiteralPath $iniSource -Destination (Join-Path $dir 'AltSnap.ini') -Force
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $dir 'AltSnap.exe') -PathType Leaf)) {
+        throw 'AltSnap extraction did not produce AltSnap.exe.'
+    }
+}
+
+function Install-AutoHotkey($app, [string]$source) {
+    $dir = Join-Path $env:ProgramFiles 'RinSetup\Desktop\AutoHotkey'
+    $null = New-Item -ItemType Directory -Path $dir -Force
+    Expand-Archive -LiteralPath $source -DestinationPath $dir -Force
+    if (-not (Test-Path -LiteralPath (Join-Path $dir 'AutoHotkey64.exe') -PathType Leaf)) {
+        throw 'AutoHotkey extraction did not produce AutoHotkey64.exe.'
+    }
+}
+
+function Install-FlowLauncher($app, [string]$source) {
+    Expand-Archive -LiteralPath $source -DestinationPath $portable -Force
+    $flowRoot = Join-Path $portable 'FlowLauncher'
+    $flowExe = Join-Path $flowRoot 'Flow.Launcher.exe'
+    if (-not (Test-Path -LiteralPath $flowExe -PathType Leaf)) {
+        throw 'Flow Launcher extraction did not produce FlowLauncher\Flow.Launcher.exe.'
+    }
+    # Pre-seed portable UserData settings so Flow Launcher skips onboarding, starts hidden,
+    # and does not register a duplicate startup entry alongside \RinSetup\Flow Launcher.
+    $settingsDir = Join-Path $flowRoot "app-$($app.version)\UserData\Settings"
+    $settingsFile = Join-Path $settingsDir 'Settings.json'
+    if (-not (Test-Path -LiteralPath $settingsFile -PathType Leaf)) {
+        $null = New-Item -ItemType Directory -Path $settingsDir -Force
+        $settings = [ordered]@{
+            Hotkey = 'Alt + Space'
+            FirstLaunch = $false
+            HideOnStartup = $true
+            StartFlowLauncherOnSystemStartup = $false
+            AutoUpdates = $false
+            ColorScheme = 'System'
+        }
+        [IO.File]::WriteAllText($settingsFile, ($settings | ConvertTo-Json -Depth 4), [Text.UTF8Encoding]::new($false))
+    }
+}
+
+function Install-VirtualDisplayDriver($app, [string]$source) {
+    $vddDir = 'C:\VirtualDisplayDriver'
+    $null = New-Item -ItemType Directory -Path $vddDir -Force
+    Expand-Archive -LiteralPath $source -DestinationPath $vddDir -Force
+    $desktopTools = Join-Path $env:ProgramFiles 'RinSetup\Desktop'
+    $xmlSource = Join-Path $desktopTools 'vdd_settings.xml'
+    if (Test-Path -LiteralPath $xmlSource -PathType Leaf) {
+        Copy-Item -LiteralPath $xmlSource -Destination (Join-Path $vddDir 'vdd_settings.xml') -Force
+    }
+    $infPath = Join-Path $vddDir 'MttVDD.inf'
+    $catPath = Join-Path $vddDir 'MttVDD.cat'
+    if (-not (Test-Path -LiteralPath $infPath -PathType Leaf) -or -not (Test-Path -LiteralPath $catPath -PathType Leaf)) {
+        throw 'Virtual Display Driver archive is missing MttVDD.inf or MttVDD.cat.'
+    }
+
+    # Trust the commercial SignPath Foundation driver-signing certificate so installation is silent.
+    $sig = Get-AuthenticodeSignature -LiteralPath $catPath
+    if ($sig -and $sig.SignerCertificate) {
+        $store = New-Object System.Security.Cryptography.X509Certificates.X509Store('TrustedPublisher', 'LocalMachine')
+        $store.Open('ReadWrite')
+        try {
+            $store.Add($sig.SignerCertificate)
+        } finally {
+            $store.Close()
+        }
+    }
+
+    $nefconZip = Join-Path $assets $app.nefconFile
+    $nefconTmp = Join-Path $env:TEMP "rin-nefcon-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+    $null = New-Item -ItemType Directory -Path $nefconTmp -Force
+    try {
+        Expand-Archive -LiteralPath $nefconZip -DestinationPath $nefconTmp -Force
+        $nefconc = Join-Path $nefconTmp 'x64\nefconc.exe'
+        if (-not (Test-Path -LiteralPath $nefconc -PathType Leaf)) {
+            throw 'NefCon archive is missing x64\nefconc.exe.'
+        }
+        $existing = @(Get-PnpDevice -Class Display -ErrorAction SilentlyContinue | Where-Object {
+            $_.HardwareID -contains 'Root\MttVDD' -or $_.InstanceId -like 'ROOT\DISPLAY\*'
+        })
+        $prevErrorAction = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            if (-not $existing.Count) {
+                $createOut = & $nefconc --create-device-node --class-name Display --class-guid 4D36E968-E325-11CE-BFC1-08002BE10318 --hardware-id 'Root\MttVDD' 2>&1
+                $createCode = $LASTEXITCODE
+                if ($createOut) { $createOut | ForEach-Object { Write-Host "$_" } }
+                if ($createCode -notin 0, 3010) {
+                    throw "nefconc --create-device-node exited with code $createCode."
+                }
+            }
+            $installOut = & $nefconc --install-driver --inf-path $infPath 2>&1
+            $installCode = $LASTEXITCODE
+            if ($installOut) { $installOut | ForEach-Object { Write-Host "$_" } }
+            if ($installCode -notin 0, 3010) {
+                throw "nefconc --install-driver exited with code $installCode."
+            }
+        } finally {
+            $ErrorActionPreference = $prevErrorAction
+        }
+    } finally {
+        Remove-Item -LiteralPath $nefconTmp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+
+    Start-Sleep -Seconds 3
+    $styleScript = Join-Path $desktopTools 'Set-DesktopStyle.ps1'
+    if (Test-Path -LiteralPath $styleScript -PathType Leaf) {
+        & $styleScript -DisplayOnly
+    }
+}
+
 function Install-VisualStudio($app) {
     $archive = Join-Path $assets 'visual-studio-layout.tar'
     if ((Get-FileHash -LiteralPath $archive).Hash -ne $app.archiveSha256) { throw 'Visual Studio layout hash mismatch.' }
@@ -566,6 +685,10 @@ foreach ($app in $plan) {
             'sunbird' { Install-Sunbird $app $installer }
             'vencord' { Install-Vencord $app $installer }
             'zen-browser' { Install-ZenBrowser $app $installer }
+            'altsnap' { Install-AltSnap $app $installer }
+            'autohotkey' { Install-AutoHotkey $app $installer }
+            'flow-launcher' { Install-FlowLauncher $app $installer }
+            'vdd' { Install-VirtualDisplayDriver $app $installer }
             { $_ -in 'appx', 'appx-zip' } { Install-Appx $app $installer }
             'blender-mcp' { Install-BlenderMcp $app $installer }
             'visualstudio' { Install-VisualStudio $app }

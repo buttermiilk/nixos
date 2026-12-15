@@ -87,6 +87,11 @@
           defaultSecretsFile = ./secrets/secrets.yaml;
           inherit sh1m3ji-portable;
         };
+        publish-quickrestore = pkgs.callPackage ./tools/publish-quickrestore.nix {
+          defaultSecretsFile = ./secrets/secrets.yaml;
+          upstreamFile = ./dependencies/upstream.json;
+          inherit manifest;
+        };
         update-windows-state = pkgs.writeShellApplication {
           name = "update-windows-state";
           meta.description = "Write the Nix-derived Windows desired state into the repository";
@@ -119,6 +124,7 @@
       checks.${system} = import ./checks {
         inherit pkgs manifest windowsState;
         host = sh1m3ji;
+        quickrestoreScript = tools.publish-quickrestore.script;
       };
     };
 }

@@ -3,6 +3,7 @@
   manifest,
   host,
   windowsState,
+  quickrestoreScript,
 }:
 
 {
@@ -74,6 +75,19 @@
         python ${./power-modes.py} \
           ${../hosts/sh1m3ji/power-limit.sh} \
           ${../home/rin/modules/desktop/eco-mode.sh}
+        touch "$out"
+      '';
+  quickrestore =
+    pkgs.runCommand "quickrestore-check"
+      {
+        nativeBuildInputs = [ pkgs.python3 ];
+      }
+      ''
+        python ${./quickrestore.py} \
+          ${../tools/quickrestore} \
+          ${../dependencies/upstream.json} \
+          ${../secrets/secrets.yaml} \
+          ${quickrestoreScript}
         touch "$out"
       '';
 }

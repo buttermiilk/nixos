@@ -5,6 +5,7 @@
   brotli,
   gnutar,
   appimageTools,
+  makeDesktopItem,
   writeShellScript,
   sunbird,
   xclip,
@@ -48,8 +49,28 @@ let
     fi
 
     here="$(dirname "$(readlink -f "$0")")"
-    exec "$here/usr/bin/discord-phoenix" "$@"
+    for bin in "$here/usr/bin/DiscordDevelopment" "$here/usr/bin/discord-phoenix"; do
+      if [ -x "$bin" ]; then
+        exec "$bin" "$@"
+      fi
+    done
+    echo "discord-phoenix: executable not found under $here/usr/bin" >&2
+    exit 1
   '';
+  desktopItem = makeDesktopItem {
+    name = "com.discord.libdiscord";
+    desktopName = "Discord Phoenix";
+    genericName = "Internet Messenger";
+    comment = "All-in-one voice and text chat for gamers that's free, secure, and works on both your desktop and phone.";
+    exec = "${pname} %u";
+    icon = "discord";
+    startupWMClass = "com.discord.libdiscord";
+    categories = [
+      "Network"
+      "InstantMessaging"
+    ];
+    startupNotify = true;
+  };
   # Unpack Discord's brotli-compressed .distro archive into an AppDir layout
   # and hook AppRun directly (Nixpkgs 26.11's wrapAppImage overrides runScript).
   contents =
@@ -84,9 +105,16 @@ appimageTools.wrapAppImage {
   ];
 
   extraInstallCommands = ''
-    install -Dm644 ${contents}/usr/share/applications/com.discord.libdiscord.desktop \
-      "$out/share/applications/com.discord.libdiscord.desktop"
-    cp -r ${contents}/usr/share/icons "$out/share/icons"
+    if [ -f ${contents}/usr/share/applications/com.discord.libdiscord.desktop ]; then
+      install -Dm644 ${contents}/usr/share/applications/com.discord.libdiscord.desktop \
+        "$out/share/applications/com.discord.libdiscord.desktop"
+    else
+      install -Dm644 ${desktopItem}/share/applications/com.discord.libdiscord.desktop \
+        "$out/share/applications/com.discord.libdiscord.desktop"
+    fi
+    if [ -d ${contents}/usr/share/icons ]; then
+      cp -r ${contents}/usr/share/icons "$out/share/icons"
+    fi
   '';
 
   meta = {

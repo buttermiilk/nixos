@@ -38,31 +38,31 @@
   {
     "name": "PowerShell 7",
     "id": "Microsoft.PowerShell",
-    "version": "7.7.0",
+    "version": "7.7.1",
     "kind": "pwsh",
-    "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.7.0/PowerShell-7.7.0-win-x64.zip",
-    "sha256": "7c74e03b20a75b59715847439d046a6214b1863ee79b187872980f139bb4a05f",
-    "file": "Microsoft.PowerShell-7.7.0.zip"
+    "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/PowerShell-7.7.1-win-x64.zip",
+    "sha256": "8f4c3878c8da9a5a599c23294fd585ab3c4269a4ec140cf18b7904cdca132a48",
+    "file": "Microsoft.PowerShell-7.7.1.zip"
   },
   {
     "name": "Oh My Posh Themes",
     "id": "JanDeDobbeleer.OhMyPosh.Themes",
-    "version": "33.4.1",
+    "version": "33.4.2",
     "kind": "asset",
-    "url": "https://github.com/JanDeDobbeleer/oh-my-posh/releases/download/v33.4.1/themes.zip",
-    "sha256": "8edb510843d66238260ac57eed04bde8df1379d142e176a84adbe6b78ae8db8c",
-    "file": "JanDeDobbeleer.OhMyPosh.Themes-33.4.1.zip",
+    "url": "https://github.com/JanDeDobbeleer/oh-my-posh/releases/download/v33.4.2/themes.zip",
+    "sha256": "b58d9d516481ee65d63e9b62eff04447a519c2a9866bb4f331bb544057495659",
+    "file": "JanDeDobbeleer.OhMyPosh.Themes-33.4.2.zip",
     "requiredBy": "Oh My Posh (Powerlevel10k prompt for PowerShell 7)"
   },
   {
     "name": "Oh My Posh (Powerlevel10k prompt for PowerShell 7)",
     "id": "JanDeDobbeleer.OhMyPosh",
-    "version": "33.4.1",
+    "version": "33.4.2",
     "kind": "oh-my-posh",
-    "url": "https://github.com/JanDeDobbeleer/oh-my-posh/releases/download/v33.4.1/posh-windows-amd64.exe",
-    "sha256": "3ae87ffa0b0f0126baf3f0d176fb4e326cb6ec082b13a9cdd10d6cf8aa2f73fc",
-    "file": "JanDeDobbeleer.OhMyPosh-33.4.1.exe",
-    "themesFile": "JanDeDobbeleer.OhMyPosh.Themes-33.4.1.zip"
+    "url": "https://github.com/JanDeDobbeleer/oh-my-posh/releases/download/v33.4.2/posh-windows-amd64.exe",
+    "sha256": "7b1b5ad40df59c2fe39eb87edb44b335f5d006634d521ad02d17886f585c4aa4",
+    "file": "JanDeDobbeleer.OhMyPosh-33.4.2.exe",
+    "themesFile": "JanDeDobbeleer.OhMyPosh.Themes-33.4.2.zip"
   },
   {
     "name": "Windows Terminal (counterpart for Kitty)",
@@ -77,40 +77,40 @@
   {
     "name": "Git",
     "id": "Git.Git",
-    "version": "2.56.1",
+    "version": "2.56.1.2",
     "kind": "exe",
-    "url": "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.1/Git-2.56.1-64-bit.exe",
-    "sha256": "c330c72e10b408cc39994bfefdb63542b0d93d21699325c3e0bd874af8a5a559",
-    "file": "Git.Git-2.56.1.exe",
+    "url": "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe",
+    "sha256": "4666c08263a3d9e2b2631cc27a4b4b4fac67ce9815470b8fe10219dc09bd8b1f",
+    "file": "Git.Git-2.56.1.2.exe",
     "args": "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
   },
   {
     "name": "GitHub CLI",
     "id": "GitHub.cli",
-    "version": "2.106.0",
+    "version": "2.107.0",
     "kind": "msi",
-    "url": "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_windows_amd64.msi",
-    "sha256": "6c82ab3e6fdf733b0467bb6f18cd87ca372d0b919aa9166e7e46e057948ef3ce",
-    "file": "GitHub.cli-2.106.0.msi"
+    "url": "https://github.com/cli/cli/releases/download/v2.107.0/gh_2.107.0_windows_amd64.msi",
+    "sha256": "39d8cbd398495afdd6bf9308709e5cc0ca5b7d1d6972092b95fb094adfb190ca",
+    "file": "GitHub.cli-2.107.0.msi"
   },
   {
     "name": "Python",
     "id": "Python.Python.3.14",
-    "version": "3.14.10",
+    "version": "3.14.11",
     "kind": "exe",
-    "url": "https://www.python.org/ftp/python/3.14.10/python-3.14.10-amd64.exe",
-    "sha256": "92480239264744fe0386a1bd8275786fefa126e3129e56a68e22b52c73329965",
-    "file": "Python.Python.3.14-3.14.10.exe",
+    "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.exe",
+    "sha256": "6151191bc5710e215e92edd214056313415330105e563c8028b78054539dabae",
+    "file": "Python.Python.3.14-3.14.11.exe",
     "args": "/quiet InstallAllUsers=1 PrependPath=1 Include_launcher=1"
   },
   {
     "name": "Node.js 24",
     "id": "OpenJS.NodeJS.24",
-    "version": "24.22.3",
+    "version": "24.24.0",
     "kind": "msi",
-    "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-x64.msi",
-    "sha256": "4a1ab5bdec5434bae58efae6c3e5077a011f6f1e76d2b47b7b10af043f7db545",
-    "file": "node-v24.22.3-x64.msi"
+    "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-x64.msi",
+    "sha256": "50f26ad6f4edf20c2e85800d344addc9c8173b174c2920cb926d4514282622c6",
+    "file": "node-v24.24.0-x64.msi"
   },
   {
     "name": "C/C++ compiler and debugger (for the GCC/GDB toolchain)",
@@ -134,11 +134,11 @@
   {
     "name": "CMake",
     "id": "Kitware.CMake",
-    "version": "4.4.4",
+    "version": "4.5.1",
     "kind": "msi",
-    "url": "https://github.com/Kitware/CMake/releases/download/v4.4.4/cmake-4.4.4-windows-x86_64.msi",
-    "sha256": "f7aac962e8eea82c0a1c603bb11ee3514806a43a35147d5b1e9d69926ffd7d7e",
-    "file": "Kitware.CMake-4.4.4.msi",
+    "url": "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-windows-x86_64.msi",
+    "sha256": "0041a25845bc8c399b42d20f836616cb0b7020a8605348c089563bbc0c023356",
+    "file": "Kitware.CMake-4.5.1.msi",
     "args": "ADD_CMAKE_TO_PATH=System"
   },
   {
@@ -168,11 +168,11 @@
   {
     "name": "Codex CLI",
     "id": "OpenAI.Codex",
-    "version": "0.172.0",
+    "version": "0.177.4",
     "kind": "codex",
-    "url": "https://github.com/openai/codex/releases/download/rust-v0.172.0/codex-x86_64-pc-windows-msvc.exe.zip",
-    "sha256": "c4292fc0414fc78682e733ff570ddec377922ebe1a29925a6d5bcc5aeff43ea0",
-    "file": "OpenAI.Codex-0.172.0.zip",
+    "url": "https://github.com/openai/codex/releases/download/rust-v0.177.4/codex-x86_64-pc-windows-msvc.exe.zip",
+    "sha256": "f981b85130babc82ad8618d4c132639e082574ce2efbe4ce4b941f44e4628f3b",
+    "file": "OpenAI.Codex-0.177.4.zip",
     "commands": {
       "codex": "codex-x86_64-pc-windows-msvc.exe"
     }
@@ -180,23 +180,23 @@
   {
     "name": "Claude Code CLI",
     "id": "Anthropic.ClaudeCode",
-    "version": "2.1.330",
+    "version": "2.1.346",
     "kind": "portable",
-    "url": "https://downloads.claude.ai/claude-code-releases/2.1.330/win32-x64/claude.exe",
-    "sha256": "fa797c1bc7d4a3511da42622bae53a2b7f1276ae328c668f2bfef44635301caa",
-    "file": "Anthropic.ClaudeCode-2.1.330.exe",
+    "url": "https://downloads.claude.ai/claude-code-releases/2.1.346/win32-x64/claude.exe",
+    "sha256": "04bb534359956e47bd24441143fa86687b55054b6fc4ed7951ae7428589a655a",
+    "file": "Anthropic.ClaudeCode-2.1.346.exe",
     "commands": {
-      "claude": "Anthropic.ClaudeCode-2.1.330.exe"
+      "claude": "Anthropic.ClaudeCode-2.1.346.exe"
     }
   },
   {
     "name": "pnpm",
     "id": "pnpm.pnpm",
-    "version": "12.23.0",
+    "version": "12.29.0",
     "kind": "zip",
-    "url": "https://github.com/pnpm/pnpm/releases/download/v12.23.0/pnpm-win32-x64.zip",
-    "sha256": "1a954bdc1b15ff036294279391d01a09407b7d46ff972a59d81f23becce96c1c",
-    "file": "pnpm.pnpm-12.23.0.zip",
+    "url": "https://github.com/pnpm/pnpm/releases/download/v12.29.0/pnpm-win32-x64.zip",
+    "sha256": "0b8b9573e705d006127853a4cc4f8214d549e112600ad07d0ac2041e2a197adb",
+    "file": "pnpm.pnpm-12.29.0.zip",
     "commands": {
       "pnpm": "pnpm.exe"
     }
@@ -216,11 +216,11 @@
   {
     "name": "flyctl",
     "id": "Fly-io.flyctl",
-    "version": "0.5.18",
+    "version": "0.5.33",
     "kind": "zip",
-    "url": "https://github.com/superfly/flyctl/releases/download/v0.5.18/flyctl_0.5.18_Windows_x86_64.zip",
-    "sha256": "2c3ba92d80ec83e47aa86a0a6cc72b2d30f65edf1cc6d5e489024ed91a0609a2",
-    "file": "Fly-io.flyctl-0.5.18.zip",
+    "url": "https://github.com/superfly/flyctl/releases/download/v0.5.33/flyctl_0.5.33_Windows_x86_64.zip",
+    "sha256": "157406c6cfabaeef436140f3711bfa7f595b676bfd9c935feec3dd9861e56b30",
+    "file": "Fly-io.flyctl-0.5.33.zip",
     "commands": {
       "flyctl": "flyctl.exe",
       "fly": "flyctl.exe"
@@ -239,11 +239,11 @@
   {
     "name": "Zen Browser (Beta)",
     "id": "Zen-Team.Zen-Browser",
-    "version": "1.25.1b",
+    "version": "1.26b",
     "kind": "zen-browser",
-    "url": "https://github.com/zen-browser/desktop/releases/download/1.25.1b/zen.installer.exe",
-    "sha256": "ac226b7cf93a8bd4fe428b478a30ef3bdf0885c441fe70f46a3641d3e490476a",
-    "file": "Zen-Team.Zen-Browser-1.25.1b.exe",
+    "url": "https://github.com/zen-browser/desktop/releases/download/1.26b/zen.installer.exe",
+    "sha256": "e56c9805ceacc0758cc9640b12ec93f8adfc75db82c7c8f918af773677418846",
+    "file": "Zen-Team.Zen-Browser-1.26b.exe",
     "args": "/S /PreventRebootRequired=true /DesktopShortcut=false"
   },
   {
@@ -259,11 +259,11 @@
   {
     "name": "Vencord for Discord",
     "id": "Vencord.Installer",
-    "version": "1.4.2",
+    "version": "1.5.2",
     "kind": "vencord",
-    "url": "https://github.com/Vencord/Installer/releases/download/v1.4.2/VencordInstallerCli.exe",
-    "sha256": "15268aba25625797bf562187dd87ddadf42882e079c7b6192880ad3e83353ef5",
-    "file": "VencordInstallerCli.exe",
+    "url": "https://github.com/Vencord/Installer/releases/download/v1.5.2/VencordInstallerCli.exe",
+    "sha256": "cec1ec06df7a90604c8d89fc32cdd6b4aa5fc9e81890bfea14fbc2d03e071556",
+    "file": "VencordInstallerCli-1.5.2.exe",
     "args": "-install -branch stable"
   },
   {
@@ -279,22 +279,22 @@
   {
     "name": "Sunbird Loader for Discord Phoenix",
     "id": "Sunbird.PhoenixLoader",
-    "version": "2026.12.06.0103-54433f4",
+    "version": "2026.12.10.0213-d4ea59d",
     "kind": "asset",
     "url": "https://assets.sunbird.tools/plugins/phoenix-windows-x86_64.dll",
-    "sha256": "3578edc473f428e4bd4fd368f60494ad2def7a2644cb73f942ad6371b2fc321e",
-    "file": "Sunbird.Phoenix-windows-x86_64.dll",
+    "sha256": "404ed249141658b024ab6f453b75a548e8de12f73d8dcdea84fe24b118843aac",
+    "file": "Sunbird.Phoenix-2026.12.10.0213-d4ea59d.dll",
     "requiredBy": "Sunbird for Discord Phoenix"
   },
   {
     "name": "Sunbird for Discord Phoenix",
     "id": "Sunbird.Sunbird",
-    "version": "2026.12.06.0103-54433f4",
+    "version": "2026.12.10.0213-d4ea59d",
     "kind": "sunbird",
-    "url": "https://github.com/sunbird-tools/sunbird/releases/download/v0.7.0/sunbird-windows-x86_64.exe",
-    "sha256": "6c7cdfa65f8364928370d352d4ba07bf40856c11a492c48aa63d76e258b23187",
-    "file": "Sunbird.Sunbird-windows-x86_64.exe",
-    "loaderFile": "Sunbird.Phoenix-windows-x86_64.dll"
+    "url": "https://github.com/sunbird-tools/sunbird/releases/download/v0.8.2/sunbird-windows-x86_64.exe",
+    "sha256": "60bb5113c96d23856b78a20f4d2b1c598a847fecd28e880fd7cfce0495d24fe4",
+    "file": "Sunbird.Sunbird-0.8.2.exe",
+    "loaderFile": "Sunbird.Phoenix-2026.12.10.0213-d4ea59d.dll"
   },
   {
     "name": "OBS Studio",
@@ -309,11 +309,11 @@
   {
     "name": "Blender",
     "id": "BlenderFoundation.Blender",
-    "version": "5.3.0",
+    "version": "5.3.1",
     "kind": "msi",
-    "url": "https://download.blender.org/release/Blender5.3/blender-5.3.0-windows-x64.msi",
-    "sha256": "3ff4ec8a488be1148aa2bdb2cb229be21b8050e75931da617934cac254dd726c",
-    "file": "BlenderFoundation.Blender-5.3.0.msi"
+    "url": "https://download.blender.org/release/Blender5.3/blender-5.3.1-windows-x64.msi",
+    "sha256": "7fee8f729b655c758097c70800d0e9c582f7308b6c619647d1cf0bfbe423e8b0",
+    "file": "BlenderFoundation.Blender-5.3.1.msi"
   },
   {
     "name": "Blender MCP (Blender extension and Codex integration)",
@@ -374,11 +374,11 @@
   {
     "name": "Prism Launcher",
     "id": "PrismLauncher.PrismLauncher",
-    "version": "11.1.1",
+    "version": "12.0.0",
     "kind": "exe",
-    "url": "https://github.com/PrismLauncher/PrismLauncher/releases/download/11.1.1/PrismLauncher-Windows-MSVC-Setup-11.1.1.exe",
-    "sha256": "aaf1f371a41d530785b679e3a2e1141dceec98651fc35d56dc0842b2740280ae",
-    "file": "PrismLauncher.PrismLauncher-11.1.1.exe",
+    "url": "https://github.com/PrismLauncher/PrismLauncher/releases/download/12.0.0/PrismLauncher-Windows-MSVC-Setup-12.0.0.exe",
+    "sha256": "13ec8066b9ac3f05d6a9ed75dbc7614df9153d925a9e2dee2e2a7f9789eb32a1",
+    "file": "PrismLauncher.PrismLauncher-12.0.0.exe",
     "args": "/S"
   },
   {
@@ -394,33 +394,80 @@
   {
     "name": "Zed",
     "id": "ZedIndustries.Zed",
-    "version": "1.30.2",
+    "version": "1.32.0",
     "kind": "exe",
-    "url": "https://github.com/zed-industries/zed/releases/download/v1.30.2/Zed-x86_64.exe",
-    "sha256": "ecb48bff3d11716a3c4f708913db274f27173926c0a511b1901934665fa83418",
-    "file": "ZedIndustries.Zed-1.30.2.exe",
+    "url": "https://github.com/zed-industries/zed/releases/download/v1.32.0/Zed-x86_64.exe",
+    "sha256": "d42f86ec6ee91b26a33cceaea2a2ded8c04dd78fa164cc03e1a4ba40c4d3aa51",
+    "file": "ZedIndustries.Zed-1.32.0.exe",
     "args": "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
   },
   {
     "name": "JetBrains CLion",
     "id": "JetBrains.CLion",
-    "version": "2026.2.4",
+    "version": "2026.3.1",
     "kind": "exe",
-    "url": "https://download.jetbrains.com/cpp/CLion-2026.2.4.exe",
-    "sha256": "02303f8f837b87dc383026ce450c8d83d1b2ede2de59a9a1a1e0392b2cba967f",
-    "file": "JetBrains.CLion-2026.2.4.exe",
+    "url": "https://download.jetbrains.com/cpp/CLion-2026.3.1.exe",
+    "sha256": "62da8ea1f114c5368fde29957493e454aaf85be91716ff479c3ae236a8a8cdd2",
+    "file": "JetBrains.CLion-2026.3.1.exe",
     "args": "/S"
   },
   {
     "name": "Google Antigravity CLI",
     "id": "Google.AntigravityCLI",
-    "version": "1.5.17",
+    "version": "1.5.31",
     "kind": "portable",
-    "file": "agy-1.5.17.exe",
-    "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.17-4823843970351104/windows-x64/cli_windows_x64.exe",
-    "sha256": "f3b6f4bf4ef2ec1807cc64a496e4ba310dc3939bfbf496ed822ad57ba9b8bfa6",
+    "file": "agy-1.5.31.exe",
+    "url": "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.31-5105222847168512/windows-x64/cli_windows_x64.exe",
+    "sha256": "ebc049a37f6eb029452b0b3087e99475ea01ccd7146769bc9008fbfb471e5cc3",
     "commands": {
-      "agy": "agy-1.5.17.exe"
+      "agy": "agy-1.5.31.exe"
     }
+  },
+  {
+    "name": "AltSnap (Super+drag move and resize)",
+    "id": "RamonUnch.AltSnap",
+    "version": "1.68",
+    "kind": "altsnap",
+    "url": "https://github.com/RamonUnch/AltSnap/releases/download/1.68/AltSnap1.68bin_x64.zip",
+    "sha256": "7db3dad3746e7b23857db92fc05ee2d3e17eee1b28e237709a612366ba909c79",
+    "file": "RamonUnch.AltSnap-1.68.zip"
+  },
+  {
+    "name": "Flow Launcher (Super+D launcher)",
+    "id": "Flow-Launcher.Flow-Launcher",
+    "version": "2.1.4",
+    "kind": "flow-launcher",
+    "url": "https://github.com/Flow-Launcher/Flow.Launcher/releases/download/v2.1.4/Flow-Launcher-Portable.zip",
+    "sha256": "32cd448751863eca7a4fa9ee282bb6fe4e617ec1c8f23af707796a72279ba1d8",
+    "file": "Flow-Launcher.Flow-Launcher-2.1.4.zip"
+  },
+  {
+    "name": "AutoHotkey v2 (desktop keybinds and cursor clamp)",
+    "id": "AutoHotkey.AutoHotkey",
+    "version": "2.0.34",
+    "kind": "autohotkey",
+    "url": "https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.34/AutoHotkey_2.0.34.zip",
+    "sha256": "a7e5459aff855adb13a82243921c3d19ac773f2b531ce0bcb0eeacd82e20ee41",
+    "file": "AutoHotkey.AutoHotkey-2.0.34.zip"
+  },
+  {
+    "name": "NefCon driver installer for Virtual Display Driver",
+    "id": "Nefarius.NefCon",
+    "version": "1.21.1",
+    "kind": "asset",
+    "url": "https://github.com/nefarius/nefcon/releases/download/v1.21.1/nefcon_v1.21.1.zip",
+    "sha256": "28292f4b1417484db6ad23c47ffc18ea99d3de3bdb3bbbe60c8ed11703a3780a",
+    "file": "Nefarius.NefCon-1.21.1.zip",
+    "requiredBy": "Virtual Display Driver (off-screen streaming)"
+  },
+  {
+    "name": "Virtual Display Driver (off-screen streaming)",
+    "id": "VirtualDrivers.VDD",
+    "version": "26.12.3",
+    "kind": "vdd",
+    "url": "https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/download/26.12.3/VirtualDisplayDriver-x64.Driver.Only.zip",
+    "sha256": "9238068c6288e05445381e7bfb111d71e1a554d44f5f9293d5156d181c83c066",
+    "file": "VirtualDrivers.VDD-26.12.3.zip",
+    "nefconFile": "Nefarius.NefCon-1.21.1.zip"
   }
 ]

@@ -164,6 +164,26 @@ try {
         & "$stateTools\Register-Settings.ps1" -Tools $stateTools
         New-Item -ItemType File -Path "$state\settings-registered" -Force | Out-Null
     }
+    # Apply Brick Red (#D13438) accent, single-monitor left-aligned taskbar, VDD layout/DPI, and desktop feel tasks.
+    $desktopTools = Join-Path $env:ProgramFiles 'RinSetup\Desktop'
+    if (-not $RestoreOnly -and (Test-Path -LiteralPath "$desktopTools\Set-DesktopStyle.ps1") -and
+        -not (Test-Path -LiteralPath "$state\desktop-styled")) {
+        try {
+            & "$desktopTools\Set-DesktopStyle.ps1"
+            New-Item -ItemType File -Path "$state\desktop-styled" -Force | Out-Null
+        } catch {
+            Write-Warning "Could not apply desktop style: $($_.Exception.GetBaseException().Message)"
+        }
+    }
+    if (-not $RestoreOnly -and (Test-Path -LiteralPath "$desktopTools\Register-DesktopFeel.ps1") -and
+        -not (Test-Path -LiteralPath "$state\desktop-feel-registered")) {
+        try {
+            & "$desktopTools\Register-DesktopFeel.ps1" -DesktopTools $desktopTools
+            New-Item -ItemType File -Path "$state\desktop-feel-registered" -Force | Out-Null
+        } catch {
+            Write-Warning "Could not register desktop feel tasks: $($_.Exception.GetBaseException().Message)"
+        }
+    }
     # Encryption has had the app installs to finish; protection comes on now.
     if (-not $RestoreOnly -and -not $bitLockerError -and -not (Test-Path -LiteralPath "$state\bitlocker-on")) {
         try {
