@@ -115,11 +115,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1797395774,
-        "narHash": "sha256-cBvhODN6oLahQN5qVGiPF0yQZEDvz+75AWDK9j+dSrA=",
+        "lastModified": 1797452277,
+        "narHash": "sha256-762qhMgg8JFaIoteP2cZquEand8Od1ZDcfSzq5sfdAI=",
         "owner": "4evy",
         "repo": "nixcord",
-        "rev": "0d3d742907b0f6f6bf9c5d1d2b68812a6dd704a6",
+        "rev": "2b1cadbbefcc8bb8706a5c7552401f219caff841",
         "type": "github"
       },
       "original": {
@@ -180,11 +180,11 @@
     "pulsar-mouse-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1797187673,
-        "narHash": "sha256-H3x8BYehITWmB2Vu6YH15ifPAa3TnttqDWA9JMIVST0=",
+        "lastModified": 1797440739,
+        "narHash": "sha256-gtmTf8jrXgle/5uLRET7LwvSIul/RI6BjgML04GlUqM=",
         "owner": "packerlschupfer",
         "repo": "pulsar-mouse-linux",
-        "rev": "13320b038bae51efc2b1db2b0563ed14741d4832",
+        "rev": "90d51c2d7d9c1f6832ab014aa6f6ec3026322cfc",
         "type": "github"
       },
       "original": {
