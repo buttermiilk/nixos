@@ -12,31 +12,12 @@ let
       pkgs.gamemode
       pkgs.procps
       pkgs.steam-run
-      pkgs.tosu
+      pkgs.sh1m3ji.tosu
     ];
     text = builtins.readFile ./gaming/osu-winello.sh;
   };
 
-  osuLazer = pkgs.writeShellApplication {
-    name = "osu-lazer";
-    runtimeInputs = [
-      pkgs.gamemode
-      pkgs.osu-lazer-bin
-      pkgs.procps
-      pkgs.tosu
-    ];
-    text = builtins.readFile ./gaming/osu-lazer.sh;
-  };
-
-  osuLazerSettings = pkgs.writeShellApplication {
-    name = "osu-lazer-settings";
-    runtimeInputs = [ pkgs.gawk ];
-    text = builtins.readFile ./gaming/osu-lazer-settings.sh;
-  };
-
-  osuLazerData = "${config.home.homeDirectory}/Documents/osu-lazer";
-
-  osuIcon = pkgs.osu-winello-icon;
+  osuIcon = ./gaming/osu-winello.png;
 
   osuDesktop = pkgs.makeDesktopItem {
     name = "osu-stable";
@@ -65,90 +46,29 @@ let
     runtimeInputs = [ pkgs.flatpak ];
     text = builtins.readFile ./gaming/install-sober.sh;
   };
-
 in
 {
-  home.packages = with pkgs; [
-    prismlauncher
-    bongocat-osu
-    taiko-editor
-    vinegar
-    steam-run
-    zenity
-    osuWinello
-    osuDesktop
-    osuTourneyDesktop
-    osu-lazer-bin
-    osuLazer
-  ];
+  home.packages =
+    (with pkgs; [
+      prismlauncher
+      vinegar
+      steam-run
+      zenity
+      osuWinello
+      osuDesktop
+      osuTourneyDesktop
+    ])
+    ++ (with pkgs.sh1m3ji; [
+      bongocat-osu
+      taiko-editor
+    ]);
 
-  xdg.desktopEntries."osu!" = {
-    name = "osu!lazer";
-    comment = "Rhythm is just a *click* away";
-    exec = "osu-lazer %u";
-    icon = "osu";
-    terminal = false;
-    startupNotify = true;
-    categories = [ "Game" ];
-    mimeType = [
-      "application/x-osu-beatmap-archive"
-      "application/x-osu-skin-archive"
-      "application/x-osu-beatmap"
-      "application/x-osu-storyboard"
-      "application/x-osu-replay"
-      "x-scheme-handler/osu"
-    ];
-    settings = {
-      StartupWMClass = "osu!";
-      SingleMainWindow = "true";
-    };
+  xdg.mimeApps.defaultApplications = {
+    "x-scheme-handler/osu" = [ "osuwinello-url-handler.desktop" ];
+    "application/x-osu-beatmap-archive" = [ "osuwinello-file-extensions-handler.desktop" ];
+    "application/x-osu-skin-archive" = [ "osuwinello-file-extensions-handler.desktop" ];
+    "application/x-osu-replay" = [ "osuwinello-file-extensions-handler.desktop" ];
   };
-
-  xdg.dataFile."osu/storage.ini" = {
-    text = ''
-      FullPath = ${osuLazerData}
-    '';
-    force = true;
-  };
-
-  home.activation.osuLazerSettings =
-    let
-      setKeys =
-        file: settings:
-        lib.escapeShellArgs (
-          [
-            (lib.getExe osuLazerSettings)
-            "${osuLazerData}/${file}"
-          ]
-          ++ lib.mapAttrsToList (key: value: "${key}=${toString value}") settings
-        );
-    in
-    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      run ${
-        setKeys "framework.ini" {
-
-          FrameSync = "VSync";
-          WindowMode = "Windowed";
-          ConfineMouseMode = "Never";
-
-          VolumeMusic = "0.3";
-          VolumeEffect = "0.16";
-        }
-      }
-      run ${
-        setKeys "game.ini" {
-          Ruleset = "taiko";
-          AudioOffset = "8.0";
-          UIScale = "1.2";
-          UIHoldActivationDelay = "100.0";
-          ShowFpsDisplay = "True";
-          GameplayLeaderboard = "False";
-          BeatmapDetailTab = "Global";
-          EditorShowSpeedChanges = "True";
-          UserOnlineStatus = "Offline";
-        }
-      }
-    '';
 
   xdg.configFile."bongocat-osu/config.json".text = builtins.toJSON {
     mode = 2;

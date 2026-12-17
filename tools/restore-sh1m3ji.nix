@@ -3,6 +3,7 @@
   backupSecretsFile,
   coreutils,
   defaultSecretsFile,
+  findutils,
   gnutar,
   jq,
   lib,
@@ -21,6 +22,7 @@ writeShellApplication {
   runtimeInputs = [
     age
     coreutils
+    findutils
     gnutar
     jq
     rclone
@@ -30,7 +32,7 @@ writeShellApplication {
     util-linux
   ];
   runtimeEnv = {
-    SH1M3JI_DEFAULT_SECRETS_FILE = toString defaultSecretsFile;
+    SH1M3JI_DEFAULT_SECRETS_FILE = "${defaultSecretsFile}";
     SH1M3JI_BACKUP_SECRETS_FILE = "${backupSecretsFile}";
     SH1M3JI_RESTIC_REPOSITORY = manifest.repository;
     SH1M3JI_RESTIC_HOSTNAME = manifest.hostname;

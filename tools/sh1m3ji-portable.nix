@@ -1,6 +1,7 @@
 {
   age,
   python3,
+  rclone,
   restic,
   sops,
   writeShellApplication,
@@ -13,6 +14,7 @@ writeShellApplication {
   runtimeInputs = [
     age
     python3
+    rclone
     restic
     sops
   ];

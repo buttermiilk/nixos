@@ -3,7 +3,6 @@
 
 import argparse
 import base64
-from datetime import date, timedelta
 import json
 import os
 from pathlib import Path
@@ -18,7 +17,6 @@ MONITASK_REPOSITORY = "https://deskcap.blob.core.windows.net/deployment/Linux/de
 MONITASK_INDEX = MONITASK_REPOSITORY + "dists/bionic/main/binary-amd64/Packages"
 BLENDER_REPOSITORY = "https://projects.blender.org/lab/blender_mcp.git"
 BLENDER_RELEASE = "https://projects.blender.org/api/v1/repos/lab/blender_mcp/releases/latest"
-LANZABOOTE_OWNER, LANZABOOTE_REPO = "nix-community", "lanzaboote"
 # Windows backup binaries track the host's nixpkgs versions: (GitHub repository, asset template).
 WINDOWS_BACKUP_TOOLS = {
     "restic": ("restic/restic", "restic_{version}_windows_amd64.zip"),
@@ -32,15 +30,19 @@ def run(*args):
     subprocess.run(args, cwd=ROOT, check=True)
 
 
-def update_github_release(spec, previous):
-    repo = spec["repo"]
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
-        raise ValueError(f"Invalid GitHub repository: {repo}")
+def github_headers():
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "nixConfig-dependency-updater"}
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    request = Request(f"https://api.github.com/repos/{repo}/releases/latest", headers=headers)
+    return headers
+
+
+def update_github_release(spec, previous):
+    repo = spec["repo"]
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+        raise ValueError(f"Invalid GitHub repository: {repo}")
+    request = Request(f"https://api.github.com/repos/{repo}/releases/latest", headers=github_headers())
     with urlopen(request, timeout=60) as response:
         release = json.load(response)
     tag = release["tag_name"]
@@ -132,7 +134,7 @@ def update_blender(previous):
          f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}"], text=True,
     )
     revision = resolve_tag_revision(refs, tag)
-    if previous["version"] == match[1] and previous["rev"] == revision:
+    if previous.get("version") == match[1] and previous.get("rev") == revision:
         return previous
     fetched = json.loads(subprocess.check_output(
         ["nix-prefetch-git", "--quiet", "--url", BLENDER_REPOSITORY, "--rev", revision],
@@ -144,74 +146,21 @@ def update_blender(previous):
             "rev": revision, "hash": fetched["hash"]}
 
 
-def rebuild_not_due(name, today=None):
-    """Date a CI-built mirror may next be rebuilt, or None when it is due (or the interval is waived)."""
-    policy = json.loads((ROOT / "dependencies/update-policy.json").read_text())
-    days = policy.get("rebuild-interval-days", {}).get(name)
-    published = json.loads((ROOT / "dependencies/mirrors.json").read_text()).get(name, {}).get("published")
-    if not days or not published or os.environ.get("IGNORE_REBUILD_INTERVAL") == "true":
-        return None
-    due = date.fromisoformat(published) + timedelta(days=days)
-    return due if (today or date.today()) < due else None
-
-
-def update_lanzaboote(previous):
-    """Pin the latest stable release as a locked GitHub tree for builtins.fetchTree."""
-    due = rebuild_not_due("lanzaboote")
-    if due and previous:
-        # A new release means a new CI build; keep builds at least the policy interval apart.
-        print(f"Lanzaboote: keeping {previous.get('version')} until {due} (rebuild interval)")
-        return previous
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "nixConfig-dependency-updater"}
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    repository = f"{LANZABOOTE_OWNER}/{LANZABOOTE_REPO}"
-    request = Request(f"https://api.github.com/repos/{repository}/releases/latest", headers=headers)
-    with urlopen(request, timeout=60) as response:
-        release = json.load(response)
-    tag = release["tag_name"]
-    match = re.fullmatch(r"v([0-9]+\.[0-9]+\.[0-9]+)", tag)
-    if not match or release.get("draft") or release.get("prerelease"):
-        raise ValueError("Expected a stable Lanzaboote release")
-    refs = subprocess.check_output(
-        ["git", "ls-remote", "--tags", f"https://github.com/{repository}",
-         f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}"], text=True,
-    )
-    revision = resolve_tag_revision(refs, tag)
-    if previous.get("version") == match[1] and previous.get("rev") == revision:
-        return previous
-    fetched = json.loads(subprocess.check_output(
-        ["nix", "flake", "prefetch", "--json", f"github:{repository}/{revision}"], text=True,
-    ))
-    if fetched.get("locked", {}).get("rev") != revision:
-        raise ValueError("Prefetched Lanzaboote revision differs from the release tag")
-    if not fetched.get("hash", "").startswith("sha256-"):
-        raise ValueError("Lanzaboote prefetch returned no SHA-256 NAR hash")
-    return {"version": match[1], "owner": LANZABOOTE_OWNER, "repo": LANZABOOTE_REPO,
-            "rev": revision, "narHash": fetched["hash"]}
-
-
-def github_headers():
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "nixConfig-dependency-updater"}
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    return headers
-
-
-def nixpkgs_version(attribute):
-    return subprocess.check_output(
-        ["nix", "eval", "--raw", f".#nixosConfigurations.sh1m3ji.pkgs.{attribute}.version"],
+def nixpkgs_versions(attributes):
+    fields = " ".join(f'"{name}" = pkgs.{name}.version;' for name in attributes)
+    expr = f"pkgs: {{ {fields} }}"
+    return json.loads(subprocess.check_output(
+        ["nix", "eval", "--json", ".#nixosConfigurations.sh1m3ji.pkgs", "--apply", expr],
         cwd=ROOT, text=True,
-    ).strip()
+    ))
 
 
 def update_windows_backup_tools(previous):
     """Pin the Windows release assets matching the host's restic, rclone, sops, and age."""
+    versions = nixpkgs_versions(list(WINDOWS_BACKUP_TOOLS))
     pins = {}
     for name, (repo, template) in WINDOWS_BACKUP_TOOLS.items():
-        version = nixpkgs_version(name)
+        version = versions[name]
         if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", version):
             raise ValueError(f"Unexpected nixpkgs version for {name}: {version}")
         if previous.get(name, {}).get("version") == version:
@@ -227,12 +176,12 @@ def update_windows_backup_tools(previous):
         if len(assets) != 1 or assets[0].get("state") != "uploaded":
             raise ValueError(f"Missing or ambiguous release asset: {repo}/{filename}")
         digest = assets[0].get("digest") or ""
-        if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+        if not re.fullmatch(r"sha256:[0-9a-fA-F]{64}", digest):
             raise ValueError(f"No published SHA-256 digest for {repo}/{filename}")
         url = assets[0]["browser_download_url"]
         if url != f"https://github.com/{repo}/releases/download/v{version}/{filename}":
             raise ValueError(f"Unexpected download URL for {repo}/{filename}")
-        pins[name] = {"version": version, "url": url, "sha256": digest.removeprefix("sha256:")}
+        pins[name] = {"version": version, "url": url, "sha256": digest.removeprefix("sha256:").lower()}
     return pins
 
 
@@ -243,7 +192,6 @@ def update_upstream(names, github=None):
     handlers = {
         "monitask": update_monitask,
         "blender-mcp": update_blender,
-        "lanzaboote": update_lanzaboote,
         "windows-backup-tools": update_windows_backup_tools,
     }
     github = github or {}
@@ -256,20 +204,20 @@ def update_upstream(names, github=None):
         path.write_text(json.dumps(updated, indent=2) + "\n")
 
 
-def read_mirror_manifest(url):
+def read_mirror_manifest(url, expected=None):
     if urlparse(url).scheme != "https":
         raise ValueError("Mirror manifest must use HTTPS")
     with urlopen(url, timeout=60) as response:
         data = json.loads(response.read(1024 * 1024))
-    expected = {"taiko-editor"}
-    if not isinstance(data, dict) or set(data) != expected:
-        raise ValueError("Mirror manifest must contain taiko-editor")
+    expected_set = set(expected) if expected is not None else {"taiko-editor"}
+    if not isinstance(data, dict) or set(data) != expected_set:
+        raise ValueError(f"Mirror manifest must contain {', '.join(sorted(expected_set))}")
     for name, source in data.items():
         if not isinstance(source, dict) or set(source) != {"version", "url", "hash"}:
             raise ValueError(f"Invalid mirror entry: {name}")
         if not all(isinstance(value, str) for value in source.values()):
             raise ValueError(f"Mirror fields must be strings: {name}")
-        if not isinstance(source["version"], str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", source["version"]):
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", source["version"]):
             raise ValueError(f"Invalid version: {name}")
         parsed = urlparse(source["url"])
         if parsed.scheme != "https" or parsed.netloc != "nixos.mewo.eu.org":
@@ -288,17 +236,20 @@ def main():
     args = parser.parse_args()
     policy = json.loads((ROOT / "dependencies/update-policy.json").read_text())
     inputs = policy["applications"] + (policy["infrastructure"] if args.all else [])
-    run("nix", "flake", "update", *inputs)
+    if inputs:
+        run("nix", "flake", "update", *inputs)
     github = policy.get("github", {})
     upstream = policy.get("upstream", []) + list(github)
     if upstream:
         update_upstream(upstream, github=github)
     if args.mirror_manifest_url:
-        manifest = read_mirror_manifest(args.mirror_manifest_url)
+        manifest = read_mirror_manifest(args.mirror_manifest_url, expected=policy.get("mirrors"))
         mirror_path = ROOT / "dependencies/mirrors.json"
         sources = json.loads(mirror_path.read_text())
-        sources.update(manifest)
-        mirror_path.write_text(json.dumps(sources, indent=2) + "\n")
+        updated = dict(sources)
+        updated.update(manifest)
+        if updated != sources:
+            mirror_path.write_text(json.dumps(updated, indent=2) + "\n")
 
 
 if __name__ == "__main__":

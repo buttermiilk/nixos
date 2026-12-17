@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 
+sys.dont_write_bytecode = True
 POWER_SOURCE = Path(sys.argv[1]).read_text().replace("#!/usr/bin/env bash", "#!" + shutil.which("bash"))
 DESKTOP_SOURCE = Path(sys.argv[2]).read_text()
 
@@ -184,18 +185,18 @@ if command == "brightnessctl":
         self.run_desktop("eco", "off")
         self.assertEqual((self.root / "brightness").read_text(), "80")
         self.assertEqual((self.root / "profile").read_text(), "balanced")
-        self.assertNotIn("pkill ", (self.root / "calls").read_text())
+        self.assertIn("pkill -USR1 -x vxwm-status", (self.root / "calls").read_text())
 
-    def test_power_modes_recover_missing_compositor(self):
+    def test_power_modes_signal_status_bar(self):
         self.run_power("capture")
-        (self.root / "no-compositor").touch()
         for mode in ("eco", "performance"):
             for action in ("on", "off"):
                 (self.root / "calls").write_text("")
                 self.run_desktop(mode, action)
                 calls = (self.root / "calls").read_text()
-                self.assertIn("i3-msg -q exec --no-startup-id picom --config ", calls)
-                self.assertNotIn("pkill ", calls)
+                self.assertIn("pkill -USR1 -x vxwm-status", calls)
+                self.assertNotIn("picom", calls)
+                self.assertNotIn("i3-msg", calls)
 
     def test_failed_performance_keeps_eco_desktop_intact(self):
         self.run_desktop("eco", "on")

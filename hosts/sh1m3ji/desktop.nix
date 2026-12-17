@@ -1,21 +1,89 @@
 { pkgs, ... }:
 
+let
+  vxwm = pkgs.vxwm.overrideAttrs (_: {
+    postPatch = ''
+      cp ${./vxwm/config.h} config.h
+      cp ${./vxwm/modules.h} modules.h
+    '';
+  });
+in
 {
   i18n.inputMethod = {
     enable = true;
     type = "fcitx5";
-    fcitx5.addons = [ pkgs.qt6Packages.fcitx5-unikey ];
+    fcitx5 = {
+      addons = with pkgs; [
+        fcitx5-gtk
+        fcitx5-lotus
+      ];
+      settings.inputMethod = {
+        GroupOrder."0" = "Default";
+        "Groups/0" = {
+          Name = "Default";
+          "Default Layout" = "us";
+          DefaultIM = "lotus";
+        };
+        "Groups/0/Items/0".Name = "keyboard-us";
+        "Groups/0/Items/1".Name = "lotus";
+      };
+    };
+  };
+
+  # fcitx5-lotus non-preedit typing uses a uinput proxy daemon.
+  hardware.uinput.enable = true;
+  users.users.uinput_proxy = {
+    isSystemUser = true;
+    group = "input";
+  };
+  systemd.packages = [ pkgs.fcitx5-lotus ];
+  systemd.services."fcitx5-lotus-server@rin" = {
+    wantedBy = [ "multi-user.target" ];
+    overrideStrategy = "asDropin";
   };
 
   services.xserver = {
     enable = true;
-    windowManager.i3.enable = true;
+    extraConfig = ''
+      Section "OutputClass"
+        Identifier "Intel modesetting TearFree"
+        MatchDriver "i915"
+        Driver "modesetting"
+        Option "TearFree" "true"
+      EndSection
+    '';
+    windowManager.session = [
+      {
+        name = "vxwm";
+        start = ''
+          restart_flag="''${XDG_RUNTIME_DIR:-/tmp}/vxwm-restart-$UID"
+          rm -f "$restart_flag"
+          (
+            while true; do
+              ${vxwm}/bin/vxwm
+              if [ -f "$restart_flag" ]; then
+                rm -f "$restart_flag"
+                continue
+              fi
+              break
+            done
+          ) &
+          waitPID=$!
+        '';
+      }
+    ];
     displayManager.startx = {
       enable = true;
       generateScript = true;
       extraCommands = ''
         # Complete the keyring startup begun by PAM at the console login.
         /run/wrappers/bin/gnome-keyring-daemon --start --components=secrets
+
+        # Session startup for vxwm.
+        [ -r "$HOME/.Xresources" ] && ${pkgs.xrdb}/bin/xrdb -merge "$HOME/.Xresources"
+        [ -r "$HOME/.config/wallpapers/linux.jpg" ] && ${pkgs.feh}/bin/feh --bg-center "$HOME/.config/wallpapers/linux.jpg"
+        fcitx5 -d &
+        vxwm-status &
       '';
     };
     inputClassSections = [
@@ -29,14 +97,14 @@
       ''
     ];
   };
+  environment.systemPackages = [ vxwm ];
   services.libinput.enable = true;
 
-  # Pulsar X2 Super Clear, wired and Areson receiver. Tag interface 1 before
-  # systemd's seat rules so the configurator can use hidraw as the desktop user.
+  # fcitx5-lotus ships 99-lotus.rules (uinput ACL for uinput_proxy);
+  # pulsar-mouse-linux ships 50-pulsar-mouse-linux.rules with TAG+="uaccess".
   services.udev.packages = [
-    (pkgs.writeTextDir "lib/udev/rules.d/70-pulsar-x2.rules" ''
-      SUBSYSTEM=="hidraw", ENV{ID_VENDOR_ID}=="25a7", ENV{ID_MODEL_ID}=="fa7b|fa7c", ENV{ID_USB_INTERFACE_NUM}=="01", TAG+="uaccess"
-    '')
+    pkgs.fcitx5-lotus
+    pkgs.sh1m3ji.pulsar-mouse-linux
   ];
 
   services.physlock = {
@@ -63,8 +131,6 @@
       "org.freedesktop.impl.portal.Secret" = "gnome-keyring";
     };
   };
-
-  services.blueman.enable = true;
 
   programs.thunar.enable = true;
   services.gvfs.enable = true;

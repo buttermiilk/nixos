@@ -1,8 +1,6 @@
 {
   "applications": [
-    "antigravity",
     "artcraft",
-    "nixcord",
     "pulsar-mouse-linux",
     "zen-browser"
   ],
@@ -14,10 +12,6 @@
     "sops-nix"
   ],
   "github": {
-    "concord-client": {
-      "repo": "chojs23/concord",
-      "asset": "concord-x86_64-unknown-linux-gnu.tar.xz"
-    },
     "tosu": {
       "repo": "tosuapp/tosu",
       "asset": "tosu-linux-v{version}.zip"
@@ -27,22 +21,15 @@
     "taiko-editor"
   ],
   "manual": {
+    "lanzaboote": "Release tag pinned in flake.nix; bump explicitly when upgrading.",
     "bongocat-osu": "Fixed binary mirror archive; packaging updates only.",
-    "discord-phoenix": "Fixed development build for an opt-in trial.",
-    "sunbird": "Pinned Sunbird patcher and plugin runtime for the opt-in Discord Phoenix trial.",
-    "osu-winello-icon": "Vendored icon.",
+    "discord-phoenix": "Fixed development build; update when Discord requires a newer client.",
+    "sunbird": "Pinned Sunbird patcher and plugin runtime for Discord Phoenix.",
     "neuro-cursor": "Fixed cursor theme mirror archive; update deliberately."
   },
   "upstream": [
     "monitask",
     "blender-mcp",
-    "lanzaboote",
     "windows-backup-tools"
-  ],
-  "ci-built-mirrors": [
-    "lanzaboote"
-  ],
-  "rebuild-interval-days": {
-    "lanzaboote": 30
-  }
+  ]
 }

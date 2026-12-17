@@ -133,15 +133,8 @@ in
     enable = true;
     defaultApplications = {
       "text/html" = [ "zen-beta.desktop" ];
-      "message/rfc822" = [ "thunderbird.desktop" ];
       "x-scheme-handler/http" = [ "zen-beta.desktop" ];
       "x-scheme-handler/https" = [ "zen-beta.desktop" ];
-      "x-scheme-handler/mailto" = [ "thunderbird.desktop" ];
-
-      "x-scheme-handler/osu" = [ "osuwinello-url-handler.desktop" ];
-      "application/x-osu-beatmap-archive" = [ "osuwinello-file-extensions-handler.desktop" ];
-      "application/x-osu-skin-archive" = [ "osuwinello-file-extensions-handler.desktop" ];
-      "application/x-osu-replay" = [ "osuwinello-file-extensions-handler.desktop" ];
     };
   };
 }

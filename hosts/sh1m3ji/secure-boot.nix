@@ -29,17 +29,10 @@ in
       };
     }
     (lib.mkIf cfg.enable {
-      assertions = [
-        {
-          assertion = pkgs ? lzbt;
-          message = "Secure Boot needs the CI-built Lanzaboote mirror pin in dependencies/mirrors.json.";
-        }
-      ];
       boot.loader.systemd-boot.enable = lib.mkForce false;
       boot.lanzaboote = {
         enable = true;
         inherit pkiBundle;
-        package = pkgs.lzbt;
         # systemd-boot's editor could otherwise change the kernel command line.
         settings.editor = false;
         # Lanzaboote does not inherit systemd-boot's boot counting.

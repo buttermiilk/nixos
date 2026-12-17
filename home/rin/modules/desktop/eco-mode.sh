@@ -15,7 +15,7 @@ current_mode=normal
 
 is_on() { [[ "$current_mode" == "$requested_mode" ]]; }
 
-# Bar status queries must not wait for an in-progress desktop update.
+# Status queries must not wait for an in-progress desktop update.
 if [[ "$action" == status ]]; then
   if is_on; then echo on; else echo off; fi
   exit 0
@@ -28,17 +28,7 @@ current_mode=normal
 [[ ! -r "$mode_file" ]] || read -r current_mode <"$mode_file"
 
 bar() {
-  local eco_hook=0 performance_hook=0
-  [[ "$current_mode" != eco ]] || eco_hook=1
-  [[ "$current_mode" != performance ]] || performance_hook=1
-  polybar-msg action eco hook "$eco_hook" >/dev/null 2>&1 || true
-  polybar-msg action performance hook "$performance_hook" >/dev/null 2>&1 || true
-}
-
-ensure_compositor() {
-  # Retain VSync in every power mode; also recover from older eco mode state
-  # that stopped the compositor.
-  pgrep -x picom >/dev/null || i3-msg -q "exec --no-startup-id picom --config $HOME/.config/picom/picom.conf"
+  pkill -USR1 -x vxwm-status >/dev/null 2>&1 || true
 }
 
 restore_desktop() {
@@ -55,7 +45,6 @@ set_mode() {
     current_mode=normal
     [[ ! -r "$mode_file" ]] || read -r current_mode <"$mode_file"
     if [[ "$current_mode" != eco ]]; then
-      ensure_compositor
       restore_desktop
     fi
     bar
@@ -73,11 +62,10 @@ set_mode() {
   else
     restore_desktop
   fi
-  ensure_compositor
   current_mode=$target
   bar
   case "$target" in
-    eco) notify-send -u low "Eco mode" "On: quiet profile, 20 W cap, VSync retained, brightness ≤ ${brightness_cap}%" ;;
+    eco) notify-send -u low "Eco mode" "On: quiet profile, 20 W cap, brightness ≤ ${brightness_cap}%" ;;
     performance) notify-send -u low "Performance mode" "On: performance profile, firmware CPU power limits restored" ;;
     normal) notify-send -u low "Power mode" "Balanced profile, quiet cooling, 20 W cap" ;;
   esac

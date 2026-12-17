@@ -1,24 +1,12 @@
 { pkgs }:
 
 {
-  cpp = pkgs.mkShell {
-    packages = with pkgs; [
-      clang-tools
-      cmake
-      ninja
-      gdb
-      pkg-config
-    ];
-  };
-
   maintenance = pkgs.mkShellNoCC {
     packages = with pkgs; [
       nix-prefetch-git
       dpkg
       git
       python3
-      awscli2
-      patchelf
     ];
   };
 
@@ -38,8 +26,14 @@
       ];
     in
     pkgs.mkShell {
-      packages = [ pkgs.pkg-config ];
+      packages = with pkgs; [
+        cargo
+        rustc
+        pkg-config
+      ];
       buildInputs = runtimeLibs;
-      LD_LIBRARY_PATH = "/run/opengl-driver/lib:${pkgs.lib.makeLibraryPath runtimeLibs}";
+      shellHook = ''
+        export LD_LIBRARY_PATH="/run/opengl-driver/lib:${pkgs.lib.makeLibraryPath runtimeLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+      '';
     };
 }

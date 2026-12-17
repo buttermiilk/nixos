@@ -1,5 +1,6 @@
 {
   coreutils,
+  gnugrep,
   jq,
   rclone,
   sops,
@@ -11,6 +12,7 @@ writeShellApplication {
   meta.description = "Authorize rclone and store its Google token through SOPS";
   runtimeInputs = [
     coreutils
+    gnugrep
     jq
     rclone
     sops

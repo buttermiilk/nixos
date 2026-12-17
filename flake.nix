@@ -1,17 +1,19 @@
 {
   description = "sh1m3ji — rin's NixOS configuration";
 
+  nixConfig = {
+    extra-substituters = [ "https://nix-community.cachix.org" ];
+    extra-trusted-public-keys = [
+      "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+    ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    antigravity = {
-      url = "github:jacopone/antigravity-nix";
-      flake = false;
     };
 
     disko = {
@@ -23,6 +25,10 @@
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    # Keep Lanzaboote's own nixpkgs lock so nix-community.cachix.org serves
+    # prebuilt lzbt + UEFI stub binaries instead of compiling Rust locally.
+    lanzaboote.url = "github:nix-community/lanzaboote/v1.2.0";
 
     sops-nix = {
       url = "github:Mic92/sops-nix";
@@ -40,14 +46,6 @@
       flake = false;
     };
 
-    nixcord = {
-      url = "github:4evy/nixcord";
-      inputs.nixpkgs.follows = "nixpkgs";
-
-      inputs.nixpkgs-packages.follows = "nixpkgs";
-      inputs.home-manager.follows = "home-manager";
-    };
-
     artcraft = {
       url = "github:ipeglin/artcraft-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -58,8 +56,9 @@
     inputs@{ nixpkgs, ... }:
     let
       system = "x86_64-linux";
+      inherit (nixpkgs) lib;
       dependencies = import ./dependencies { inherit inputs; };
-      sh1m3ji = nixpkgs.lib.nixosSystem {
+      sh1m3ji = lib.nixosSystem {
         inherit system;
         specialArgs = { inherit dependencies; };
         modules = [
@@ -69,42 +68,24 @@
       };
       pkgs = sh1m3ji.pkgs;
       manifest = import ./hosts/sh1m3ji/backup-manifest.nix;
-      sh1m3ji-portable = pkgs.callPackage ./tools/sh1m3ji-portable.nix { };
       windowsState = import ./windows/sh1m3ji/state {
         inherit pkgs;
-        host = sh1m3ji;
+        timeZone = sh1m3ji.config.time.timeZone;
+        locale = sh1m3ji.config.i18n.defaultLocale;
+        useVietnamese = lib.any (
+          addon:
+          lib.hasPrefix "fcitx5-lotus" (addon.pname or "")
+          || lib.hasPrefix "fcitx5-unikey" (addon.pname or "")
+        ) sh1m3ji.config.i18n.inputMethod.fcitx5.addons;
+        terminalFont = "${builtins.head sh1m3ji.config.fonts.fontconfig.defaultFonts.monospace} Mono";
+        darkMode = sh1m3ji.config.home-manager.users.rin.gtk.colorScheme == "dark";
       };
-      tools = {
-        inherit sh1m3ji-portable;
-        authorize-google-drive = pkgs.callPackage ./tools/authorize-google-drive.nix { };
-        create-migration-key-archive = pkgs.callPackage ./tools/create-migration-key-archive.nix { };
-        restore-sh1m3ji = pkgs.callPackage ./tools/restore-sh1m3ji.nix {
-          defaultSecretsFile = ./secrets/secrets.yaml;
-          backupSecretsFile = ./secrets/backup.yaml;
-          inherit manifest sh1m3ji-portable;
-        };
-        unlock-recovery-key = pkgs.callPackage ./tools/unlock-recovery-key.nix {
-          defaultSecretsFile = ./secrets/secrets.yaml;
-          inherit sh1m3ji-portable;
-        };
-        publish-quickrestore = pkgs.callPackage ./tools/publish-quickrestore.nix {
-          defaultSecretsFile = ./secrets/secrets.yaml;
-          upstreamFile = ./dependencies/upstream.json;
-          inherit manifest;
-        };
-        update-windows-state = pkgs.writeShellApplication {
-          name = "update-windows-state";
-          meta.description = "Write the Nix-derived Windows desired state into the repository";
-          text = ''
-            [ -f flake.nix ] && [ -d windows/sh1m3ji/state ] || { echo "run from the repository root" >&2; exit 1; }
-            install -m644 ${windowsState} windows/sh1m3ji/state/desired-state.json
-            echo "updated windows/sh1m3ji/state/desired-state.json"
-          '';
-        };
+      tools = import ./tools {
+        inherit pkgs manifest windowsState;
       };
       mkApp = package: {
         type = "app";
-        program = nixpkgs.lib.getExe package;
+        program = lib.getExe package;
         meta.description = package.meta.description or package.name;
       };
     in
@@ -117,14 +98,12 @@
         // tools
         // {
           disko = dependencies.diskoPackage system;
-          concord = pkgs.concord-client;
         };
       apps.${system} = builtins.mapAttrs (_: mkApp) tools;
       devShells.${system} = import ./devshells { inherit pkgs; };
       checks.${system} = import ./checks {
         inherit pkgs manifest windowsState;
         host = sh1m3ji;
-        quickrestoreScript = tools.publish-quickrestore.script;
       };
     };
 }

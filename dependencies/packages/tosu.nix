@@ -2,7 +2,7 @@
   fetchurl,
   icu,
   lib,
-  makeWrapper,
+  makeBinaryWrapper,
   stdenv,
   unzip,
 }:
@@ -18,9 +18,15 @@ stdenv.mkDerivation {
   sourceRoot = ".";
 
   nativeBuildInputs = [
-    makeWrapper
+    makeBinaryWrapper
     unzip
   ];
+
+  dontBuild = true;
+  dontStrip = true;
+  # Node SEA/pkg binary: patchelf corrupts the appended JS bundle, so keep the
+  # upstream interpreter and provide NIX_LD* for hosts with programs.nix-ld.
+  dontPatchELF = true;
 
   installPhase = ''
     runHook preInstall
@@ -37,9 +43,6 @@ stdenv.mkDerivation {
 
     runHook postInstall
   '';
-
-  dontStrip = true;
-  dontPatchELF = true;
 
   meta = {
     description = "osu! memory reader that serves overlay and stream counter data";

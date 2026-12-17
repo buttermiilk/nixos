@@ -43,8 +43,6 @@ rustPlatform.buildRustPackage {
   # Loader's only unit test is Android path logic; skip the duplicate LTO link.
   doCheck = false;
 
-  patches = [ ./sunbird-scroll-scale.patch ];
-
   # crates/runtime/build.rs reads SUNBIRD_VERSION when .git is absent.
   SUNBIRD_VERSION = source.version;
 

@@ -9,10 +9,6 @@ on:
         description: Also update nixpkgs and system module inputs
         type: boolean
         default: false
-      lanzaboote:
-        description: Rebuild Lanzaboote now if anything changed, ignoring its monthly interval
-        type: boolean
-        default: false
 
 permissions:
   contents: write
@@ -32,26 +28,25 @@ jobs:
       - uses: cachix/install-nix-action@v31
         with:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          extra_nix_config: |
+            extra-substituters = https://nix-community.cachix.org
+            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=
+      - uses: nix-community/cache-nix-action@v6
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock', 'dependencies/*.json') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+          gc-max-store-size-linux: 5G
       - name: Update application dependencies (infrastructure weekly)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MIRROR_MANIFEST_URL: ${{ vars.MIRROR_MANIFEST_URL }}
           INCLUDE_INFRASTRUCTURE: ${{ inputs.infrastructure }}
-          IGNORE_REBUILD_INTERVAL: ${{ inputs.lanzaboote && 'true' || '' }}
         run: |
           args=()
-          if [[ "$INCLUDE_INFRASTRUCTURE" == true || "$(date -u +%u-%H)" == 7-00 ]]; then
+          if [[ "$INCLUDE_INFRASTRUCTURE" == true || ("$(date -u +%u)" == 7 && "$(date -u +%-H)" -lt 4) ]]; then
             args+=(--all)
           fi
           nix develop .#maintenance -c python dependencies/update.py "${args[@]}"
-      - name: Build and publish Lanzaboote to R2 when configured
-        env:
-          R2_ENDPOINT: ${{ vars.R2_ENDPOINT }}
-          R2_BUCKET: ${{ vars.R2_BUCKET }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          IGNORE_REBUILD_INTERVAL: ${{ inputs.lanzaboote && 'true' || '' }}
-        run: nix develop .#maintenance -c python dependencies/publish-lanzaboote.py
       - name: Detect updates
         id: changes
         run: |

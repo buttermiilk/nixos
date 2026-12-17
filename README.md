@@ -18,7 +18,7 @@ I have a dots repo back in the time when I was still using Arch so I just decide
 
 ## The flake
 
-The root flake assembles the host from `hosts/`, user configuration from `home/`, recovery tools from `tools/`, and development shells from `devshells/`. Scheduled Actions commit dependency updates after the complete host build and checks pass.
+The root flake assembles the host from `hosts/`, user configuration from `home/`, custom packages from `dependencies/`, recovery/maintenance tools from `tools/`, Windows desired state from `windows/sh1m3ji/state/`, checks from `checks/`, and development shells from `devshells/`. Scheduled Actions commit dependency updates after the complete host build and checks pass.
 
 I use `home-manager` and something that resembles `impermanence`. I originally wanted to use `impermanence` but its support on 26.05 is rather iffy (as of like, 4 months ago, I don't know how it is now).
 
@@ -28,11 +28,12 @@ The flake evolves over time. At this point I can go from a live ISO to the almos
 
 You probably will want to save an image of the target disk somewhere so you can go back to it quickly in case something goes really wrong. [Rescuezilla](https://rescuezilla.com/) is a tool I'd recommend, it's pretty good for that purpose.
 
-Secure Boot can stay on once it is set up (see [Secure Boot](#secure-boot)); until then, disable it. The official NixOS ISO is unsigned, so boot it through Ventoy (whose key is enrolled once) or with Secure Boot off. If the Secure Boot keys were backed up, restore them before `nixos-install`:
+Secure Boot can stay on once it is set up (see [Secure Boot](#secure-boot)); until then, disable it. The official NixOS ISO is unsigned, so boot it through Ventoy (whose key is enrolled once) or with Secure Boot off. Because `hosts/sh1m3ji/default.nix` sets `sh1m3ji.secureBoot.enable = true`, either restore the backed-up Secure Boot keys before `nixos-install` (below) or temporarily set `sh1m3ji.secureBoot.enable = false` for a brand-new keygen:
 
 ```sh
 sudo install -d -m700 /mnt/persist/var/lib
-age -d "/run/media/nixos/<BACKUP_LABEL>/Machine Backup Files/sh1m3ji-sbctl-keys.tar.age" \
+nix --extra-experimental-features "nix-command flakes" run nixpkgs#age -- \
+  -d "/run/media/nixos/<BACKUP_LABEL>/Machine Backup Files/sh1m3ji-sbctl-keys.tar.age" \
   | sudo tar -C /mnt/persist/var/lib -x
 ```
 
@@ -46,7 +47,6 @@ umask 077
 # open the backup drive in Files first so it is mounted; this asks for the key's passphrase
 nix --extra-experimental-features "nix-command flakes" \
   run .#unlock-recovery-key -- /tmp/keys.txt
-nix --extra-experimental-features "nix-command flakes" shell nixpkgs#age nixpkgs#sops
 
 # erase, partition, install
 sudo nix --extra-experimental-features "nix-command flakes" \
@@ -59,10 +59,10 @@ nix --extra-experimental-features "nix-command flakes" \
 sudo install -Dm600 /tmp/keys.txt /mnt/persist/var/lib/sops-nix/age/keys.txt
 sudo nixos-install --flake .#sh1m3ji --no-root-passwd
 
-# restore the latest backup, then newer Windows copies of the portable items
+# restore the latest backup (including sh1m3ji-migration-keys.tar.age for SSH/GPG),
+# then newer Windows copies of the portable items
 sudo nix --extra-experimental-features "nix-command flakes" \
-  run .#restore-sh1m3ji -- --target /mnt --age-key /tmp/keys.txt \
-  --secrets-file "$PWD/secrets/secrets.yaml" --snapshot latest
+  run .#restore-sh1m3ji -- --target /mnt --age-key /tmp/keys.txt --snapshot latest
 
 # keep the repo and user key, reboot
 sudo cp -a ~/nixConfig /mnt/home/rin/nixConfig
@@ -117,17 +117,20 @@ nix run .#authorize-google-drive
 git diff -- secrets/secrets.yaml
 ```
 
-To take a snapshot manually:
+To update the encrypted SSH/GPG archive before wiping and take a manual backup snapshot:
 
 ```sh
+nix run .#create-migration-key-archive
 sudo nixos-rebuild switch --flake .#sh1m3ji
 systemctl --user start restic-backups-gdrive.service
 journalctl --user -u restic-backups-gdrive.service
 ```
 
+`nix run .#update-windows-state` regenerate `windows/sh1m3ji/state/desired-state.json` after changing NixOS/WinUtil settings
+
 ## Secure Boot
 
-[Lanzaboote](https://github.com/nix-community/lanzaboote) signs systemd-boot and a small stub per generation; the stub checks the kernel and initrd by hash. CI builds its binaries and pins them in `dependencies/mirrors.json` (the `lanzaboote` entry); `sh1m3ji.secureBoot.enable` needs that pin. On the Latitude, software alone cannot put the firmware into Setup Mode, so the enrolment has a BIOS step. Never enroll without `--microsoft`: Windows, Ventoy, and the firmware's own option ROMs rely on Microsoft's keys.
+[Lanzaboote](https://github.com/nix-community/lanzaboote) signs systemd-boot and a small stub per generation; the stub checks the kernel and initrd by hash. Prebuilt Lanzaboote binaries come from `nix-community.cachix.org` (configured in `flake.nix` and `hosts/sh1m3ji/default.nix`). On the Latitude, software alone cannot put the firmware into Setup Mode, so the enrolment has a BIOS step. Never enroll without `--microsoft`: Windows, Ventoy, and the firmware's own option ROMs rely on Microsoft's keys.
 
 ```sh
 # keys (persisted under /persist/var/lib/sbctl) and an offline copy
@@ -176,12 +179,6 @@ If the TPM refuses for any reason, it falls back to the passphrase. It's re-enro
 
 So currently on `nixpkgs` 26.11 and unstable CLion gets flagged as being unsafe for having CVEs resolved in a different future version. For now Zed handles C/C++ via `clangd` (provided by `clang-tools`). The system provides GCC, CMake, Ninja, GDB, and pkg-config; project libraries should be supplied by a project-specific Nix shell.
 
-For the configuration's basic C/C++ environment:
-
-```sh
-nix develop .#cpp
-```
-
 #### `warp-cli`
 
 I use `warp-cli` since it's a rather neat tool.
@@ -221,10 +218,10 @@ I strongly suggest having your osu! installation on a different disk, and you po
 
 Balanced is the default on AC and battery, with Dell's quiet thermal profile and a 20 W ceiling for sustained and boost CPU package power (including the iGPU). Thermald can reduce it further for cooling. Fan speed remains under firmware control, so it can still rise when cooling is needed.
 
-- `$mod+b` (or `eco-mode toggle`) selects power-saver with Dell's quiet thermal profile, disables turbo, and caps brightness at 40%. Picom stays running for VSync, and the 20 W ceiling stays in place.
+- `$mod+b` (or `eco-mode toggle`) selects power-saver with Dell's quiet thermal profile, disables turbo, and caps brightness at 40%. The 20 W ceiling stays in place.
 - `$mod+Shift+b` (or `performance-mode toggle`) selects performance and restores the firmware's native sustained and boost power limits. Firmware thermal protection and thermald remain active.
 
-Press the active shortcut again to return to balanced and the 20 W ceiling. Switching directly between eco and performance turns the other mode off, leaving eco restores brightness. Polybar shows `eco` or `perf` while active. Modes reset to balanced on reboot. The power-limit timer repairs TLP or firmware profile drift as well as enforcing the cap; it preserves lower thermald limits and leaves power limits alone in performance mode.
+Press the active shortcut again to return to balanced and the 20 W ceiling. Switching directly between eco and performance turns the other mode off, leaving eco restores brightness. The `vxwm` status bar shows `eco` or `perf` while active. Modes reset to balanced on reboot. The power-limit timer repairs TLP or firmware profile drift as well as enforcing the cap; it preserves lower thermald limits and leaves power limits alone in performance mode.
 
 After first installing this toggle, reboot once so `power-limit-baseline.service` can capture the original firmware limits before the 20 W cap is applied. Until then performance mode reports that a reboot is needed. The cap timer respects performance mode rather than reapplying 20 W.
 
@@ -248,17 +245,17 @@ The recovery key makes machine-key loss recoverable:
 ```sh
 nix shell nixpkgs#age nixpkgs#sops
 umask 077
-age-keygen -o /tmp/new-age-key.txt
-age-keygen -y /tmp/new-age-key.txt
+age-keygen -pq -o /tmp/sh1m3ji-new-age-key.txt
+age-keygen -y /tmp/sh1m3ji-new-age-key.txt
 ```
 
 Replace only `&sh1m3ji` in `.sops.yaml`, then rewrap with the recovery key, verify both, install and rebuild:
 
 ```sh
 for secrets_file in secrets/*.yaml; do
-  SOPS_AGE_KEY_FILE=/path/to/sh1m3ji-age-recovery.txt sops updatekeys "$secrets_file"
+  SOPS_AGE_KEY_FILE=/path/to/sh1m3ji-age-pq-recovery.txt sops updatekeys "$secrets_file"
   SOPS_AGE_KEY_FILE=/tmp/sh1m3ji-new-age-key.txt sops decrypt "$secrets_file" >/dev/null
-  SOPS_AGE_KEY_FILE=/path/to/sh1m3ji-age-recovery.txt sops decrypt "$secrets_file" >/dev/null
+  SOPS_AGE_KEY_FILE=/path/to/sh1m3ji-age-pq-recovery.txt sops decrypt "$secrets_file" >/dev/null
 done
 sudo install -Dm600 /tmp/sh1m3ji-new-age-key.txt /persist/var/lib/sops-nix/age/keys.txt
 install -Dm600 /tmp/sh1m3ji-new-age-key.txt "$HOME/.config/sops/age/keys.txt"
@@ -275,28 +272,6 @@ nix flake update && sudo nixos-rebuild switch --flake .#sh1m3ji
 flatpak update --user
 ```
 
-**For models:** here is where things should go.
-
-- Apps, shell, and Home Manager settings: `home/rin/modules/`
-- Toolchains and language servers: `home/rin/modules/development.nix`
-- Zed and Neovim: `home/rin/modules/editors.nix`
-- Codex configuration and profiles: `home/rin/modules/codex.nix`
-- osu!, Tosu, Bongo Cat, Sober, and game launchers: `home/rin/modules/gaming.nix`
-- Rclone and Cloudflare R2 (`aws-r2`): `home/rin/modules/rclone.nix`
-- Boot, hardware choices, nix-ld compatibility, networking, users, locale, and Nix settings: `hosts/sh1m3ji/default.nix`
-- External module wiring and Intel/laptop/SSD selection: `hosts/sh1m3ji/integrations.nix`
-- X/i3 session, input method, portals and desktop services: `hosts/sh1m3ji/desktop.nix`
-- TLP, thermald and GameMode policy: `hosts/sh1m3ji/power.nix`
-- CPU power-limit enforcement and mode switching: `hosts/sh1m3ji/power-limit.nix`
-- Audio and USB audio switching: `hosts/sh1m3ji/audio.nix`
-- System fonts and font rendering: `hosts/sh1m3ji/fonts.nix`
-- SOPS secret declarations: `hosts/sh1m3ji/secrets.nix`
-- Root replacement and old-root retention: `hosts/sh1m3ji/rollback.nix`
-- Disk layout (reinstall or migration only): `hosts/sh1m3ji/disko.nix`
-- Secrets and private backup selection: `secrets/*.yaml`, only through `sops`
-
-Scripts live beside the module that owns them, in matching feature directories. `dotfiles/` holds deployed configuration and assets. Recovery utilities live in `tools/` and development environments live in `devshells/`.
-
 ## Boot-time cache cleanup
 
 Before mounting the fresh root, the rollback service clears all contents of `/var/cache` and `/root/.cache` in the outgoing root, plus these cache locations for each user under `/home`:
@@ -305,4 +280,3 @@ Before mounting the fresh root, the rollback service clears all contents of `/va
 - `.var/app/*/cache` (Flatpak caches)
 - `.npm/_cacache`, `.bun/install/cache`, `.local/share/pnpm/store`
 - `.cargo/registry/cache`, `.cargo/registry/src`, `.cargo/git/db`, `.cargo/git/checkouts`
-- `Documents/osu-lazer/cache`

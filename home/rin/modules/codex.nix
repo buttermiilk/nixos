@@ -39,7 +39,7 @@
       };
 
       mcp_servers.blender = {
-        command = lib.getExe pkgs.blender-mcp;
+        command = lib.getExe pkgs.sh1m3ji.blender-mcp;
         default_tools_approval_mode = "prompt";
         startup_timeout_sec = 20;
         tool_timeout_sec = 120;

@@ -44,7 +44,6 @@ let
 
     if [ "$use_sunbird" = 1 ]; then
       export GI_TYPELIB_PATH="/usr/lib64/girepository-1.0''${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
-      export PHOENIX_SCROLL_SCALE="''${PHOENIX_SCROLL_SCALE:-1.75}"
       export LD_PRELOAD="${sunbird}/lib/libphoenix.so''${LD_PRELOAD:+:$LD_PRELOAD}"
     fi
 
@@ -108,6 +107,10 @@ appimageTools.wrapAppImage {
     if [ -f ${contents}/usr/share/applications/com.discord.libdiscord.desktop ]; then
       install -Dm644 ${contents}/usr/share/applications/com.discord.libdiscord.desktop \
         "$out/share/applications/com.discord.libdiscord.desktop"
+      substituteInPlace "$out/share/applications/com.discord.libdiscord.desktop" \
+        --replace-quiet "Exec=/usr/bin/DiscordDevelopment" "Exec=${pname}" \
+        --replace-quiet "Exec=DiscordDevelopment" "Exec=${pname}" \
+        --replace-quiet "Exec=/usr/bin/${pname}" "Exec=${pname}"
     else
       install -Dm644 ${desktopItem}/share/applications/com.discord.libdiscord.desktop \
         "$out/share/applications/com.discord.libdiscord.desktop"

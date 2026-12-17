@@ -58,6 +58,7 @@ in
         "z"
       ];
       extraConfig = ''
+        DISABLE_AUTO_TITLE="true"
         ENABLE_CORRECTION="true"
         COMPLETION_WAITING_DOTS="true"
       '';
@@ -78,6 +79,31 @@ in
         fi
       '')
       (lib.mkOrder 1000 ''
+        autoload -Uz add-zsh-hook
+        _sh1m3ji_set_title() {
+          local title="$1"
+          if [[ -n "$ZELLIJ" ]]; then
+            zellij action rename-tab "$title" >/dev/null 2>&1 &!
+          fi
+          printf '\033]0;%s\007' "$title"
+        }
+        _sh1m3ji_title_preexec() {
+          local words=(''${=1}) word cmd=""
+          for word in "''${words[@]}"; do
+            [[ "$word" == *=* || "$word" == sudo || "$word" == env || "$word" == command || "$word" == exec ]] && continue
+            cmd="''${word##*/}"
+            break
+          done
+          [[ -n "$cmd" ]] && _sh1m3ji_set_title "$cmd"
+        }
+        _sh1m3ji_title_precmd() {
+          local dir="''${PWD/#$HOME/~}"
+          [[ "$dir" != "~" && "$dir" != "/" ]] && dir="''${dir##*/}"
+          _sh1m3ji_set_title "$dir"
+        }
+        add-zsh-hook preexec _sh1m3ji_title_preexec
+        add-zsh-hook precmd _sh1m3ji_title_precmd
+
         clear
         echo "Hey there!"
         echo "I'm Yomikawa in a terminal. Work your heart out!"
@@ -140,6 +166,10 @@ in
   programs.zellij = {
     enable = true;
     enableZshIntegration = false;
+    settings = {
+      show_startup_tips = false;
+      show_release_notes = false;
+    };
   };
 
   home.sessionVariables = {

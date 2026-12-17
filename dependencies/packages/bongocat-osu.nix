@@ -62,8 +62,8 @@ stdenv.mkDerivation {
     makeWrapper "$out/libexec/bongocat-osu/bongo" "$out/bin/bongocat-osu" \
       --run 'config_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/bongocat-osu"' \
       --run 'mkdir -p "$config_dir"' \
-      --run "[ -e \"\$config_dir/font\" ] || ln -s '$out/share/bongocat-osu/font' \"\$config_dir/font\"" \
-      --run "[ -e \"\$config_dir/img\" ] || ln -s '$out/share/bongocat-osu/img' \"\$config_dir/img\"" \
+      --run "ln -sfn '$out/share/bongocat-osu/font' \"\$config_dir/font\"" \
+      --run "ln -sfn '$out/share/bongocat-osu/img' \"\$config_dir/img\"" \
       --run 'cd "$config_dir"'
 
     runHook postInstall

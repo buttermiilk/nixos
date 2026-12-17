@@ -7,8 +7,7 @@ sops_config=${SH1M3JI_SOPS_CONFIG:-}
 if [[ -z "$sops_config" ]]; then
   for candidate in \
     "$PWD/.sops.yaml" \
-    "$HOME/nixConfig/.sops.yaml" \
-    "$HOME/nix-config/.sops.yaml"; do
+    "$HOME/nixConfig/.sops.yaml"; do
     if [[ -f "$candidate" ]]; then
       sops_config=$candidate
       break
@@ -37,7 +36,6 @@ sources=(
   home/rin/.gnupg
   run/secrets/rin/github-pat
   run/secrets/rin/modelapi-key
-  run/secrets/rin/anymodel-key
   run/secrets/rin/ssh/company
   home/rin/.claude/.credentials.json
   home/rin/.codex/auth.json

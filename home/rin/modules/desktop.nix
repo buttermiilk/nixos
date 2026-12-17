@@ -6,31 +6,27 @@
 }:
 
 let
-  themedPolybar = pkgs.polybar.override {
-    pulseSupport = true;
-    i3Support = true;
+  vxwmStatus = pkgs.writeShellApplication {
+    name = "vxwm-status";
+    runtimeInputs = with pkgs; [
+      coreutils
+      gawk
+      iproute2
+      pulseaudio
+      xsetroot
+    ];
+    text = lib.removePrefix "#!/usr/bin/env bash\n" (builtins.readFile ./desktop/vxwm-status.sh);
   };
 
-  startPolybar = pkgs.writeShellApplication {
-    name = "start-polybar";
-    runtimeInputs = [
-      themedPolybar
-      pkgs.coreutils
+  vxwmRestart = pkgs.writeShellApplication {
+    name = "vxwm-restart";
+    runtimeInputs = with pkgs; [
+      coreutils
+      procps
     ];
     text = ''
-      export POLYBAR_WIFI_LABEL
-      POLYBAR_WIFI_LABEL="$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')"
-      POLYBAR_WIFI_LABEL="''${POLYBAR_WIFI_LABEL:0:7}"
-      export POLYBAR_BATTERY=BAT0 POLYBAR_ADAPTER=AC
-      for supply in /sys/class/power_supply/*; do
-        [[ -r "$supply/type" ]] || continue
-        read -r supply_type < "$supply/type"
-        case "$supply_type" in
-          Battery) POLYBAR_BATTERY="''${supply##*/}" ;;
-          Mains) POLYBAR_ADAPTER="''${supply##*/}" ;;
-        esac
-      done
-      exec polybar "$@" main
+      touch "''${XDG_RUNTIME_DIR:-/tmp}/vxwm-restart-$UID"
+      pkill -x vxwm
     '';
   };
 
@@ -54,10 +50,8 @@ let
       runtimeInputs = with pkgs; [
         brightnessctl
         coreutils
-        i3
         libnotify
         procps
-        themedPolybar
         util-linux
       ];
       text =
@@ -70,7 +64,7 @@ let
   powermenu = pkgs.writeShellApplication {
     name = "powermenu";
     runtimeInputs = with pkgs; [
-      i3
+      procps
       rofi
       systemd
     ];
@@ -79,18 +73,16 @@ let
 in
 {
   home.packages = with pkgs; [
-    picom
     feh
-    autotiling
     rofi
-    themedPolybar
-    startPolybar
     flameshot
     libnotify
     brightnessctl
     pulseaudio
     pavucontrol
     xclip
+    vxwmStatus
+    vxwmRestart
     inhibitClicker
     ecoMode
     performanceMode
@@ -98,7 +90,56 @@ in
     google-chrome
   ];
 
-  services.dunst.enable = true;
+  services.dunst = {
+    enable = true;
+    settings = {
+      global = {
+        width = 340;
+        height = "(0, 200)";
+        origin = "top-right";
+        offset = "(18, 44)";
+        notification_limit = 4;
+        gap_size = 10;
+        padding = 14;
+        horizontal_padding = 16;
+        text_icon_padding = 14;
+        frame_width = 1;
+        frame_color = "#6f8fa8";
+        separator_height = 0;
+        corner_radius = 0;
+        font = "Adwaita Sans 10.5";
+        line_height = 4;
+        format = "<b>%s</b>\\n<span foreground='#b8c2cc'>%b</span>";
+        alignment = "left";
+        vertical_alignment = "center";
+        icon_theme = "Papirus-Dark";
+        enable_recursive_icon_lookup = true;
+        min_icon_size = 28;
+        max_icon_size = 36;
+        icon_position = "left";
+        progress_bar = true;
+        progress_bar_height = 6;
+        progress_bar_frame_width = 0;
+        highlight = "#6f8fa8";
+        timeout = 5;
+      };
+      urgency_low = {
+        background = "#1f1f1f";
+        foreground = "#d8dee9";
+        frame_color = "#373b41";
+      };
+      urgency_normal = {
+        background = "#1f1f1f";
+        foreground = "#eceff4";
+        frame_color = "#6f8fa8";
+      };
+      urgency_critical = {
+        background = "#2a1d1f";
+        foreground = "#ffffff";
+        frame_color = "#a54242";
+      };
+    };
+  };
 
   services.redshift = {
     enable = true;
@@ -108,38 +149,7 @@ in
   };
 
   xdg.configFile = {
-    # Installing the addon alone does not add UniKey to a fresh Fcitx profile.
-    "fcitx5/profile" = {
-      force = true;
-      text = ''
-        [Groups/0]
-        Name=Default
-        Default Layout=us
-        DefaultIM=unikey
-
-        [Groups/0/Items/0]
-        Name=keyboard-us
-        Layout=
-
-        [Groups/0/Items/1]
-        Name=unikey
-        Layout=
-
-        [GroupOrder]
-        0=Default
-      '';
-    };
-    "fcitx5/conf/unikey.conf" = {
-      force = true;
-      text = ''
-        InputMethod=Telex
-        OutputCharset=Unicode
-      '';
-    };
     "fastfetch".source = ../dotfiles/fastfetch;
-    "i3".source = ../dotfiles/i3;
-    "picom".source = ../dotfiles/picom;
-    "polybar".source = ../dotfiles/polybar;
     "rofi".source = ../dotfiles/rofi;
     "wallpapers".source = ../dotfiles/wallpapers;
   };
@@ -152,7 +162,7 @@ in
 
   home.pointerCursor = {
     enable = true;
-    package = pkgs.neuro-cursor;
+    package = pkgs.sh1m3ji.neuro-cursor;
     name = "Neuro-sama";
     size = 32;
     gtk.enable = true;

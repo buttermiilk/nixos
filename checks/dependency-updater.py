@@ -2,7 +2,6 @@
 """Exercise update selection and mirror validation without network or Nix writes."""
 
 import copy
-from datetime import date
 import importlib.util
 import io
 import json
@@ -25,24 +24,22 @@ class DependencyUpdaterTest(unittest.TestCase):
                    "hash": "sha256-" + "A" * 43 + "="}
             for name in ("taiko-editor",)
         }
-        # The real catalog's Lanzaboote interval must not leak into unrelated tests.
-        self.rebuild_not_due = updater.rebuild_not_due
-        interval = patch.object(updater, "rebuild_not_due", return_value=None)
-        interval.start()
-        self.addCleanup(interval.stop)
 
-    def read(self, manifest):
+    def read(self, manifest, expected=None):
         response = io.BytesIO(json.dumps(manifest).encode())
         with patch.object(updater, "urlopen", return_value=response):
-            return updater.read_mirror_manifest("https://nixos.mewo.eu.org/manifest.json")
+            return updater.read_mirror_manifest("https://nixos.mewo.eu.org/manifest.json", expected=expected)
 
     def test_valid_manifest(self):
         self.assertEqual(self.read(self.manifest), self.manifest)
 
-    def test_manifest_requires_taiko_editor(self):
+    def test_manifest_requires_expected_entries(self):
         del self.manifest["taiko-editor"]
         with self.assertRaises(ValueError):
             self.read(self.manifest)
+        custom = {"other": {"version": "1.0", "url": "https://nixos.mewo.eu.org/other",
+                            "hash": "sha256-" + "A" * 43 + "="}}
+        self.assertEqual(self.read(custom, expected=["other"]), custom)
 
     def test_rejects_invalid_fields(self):
         for field, value in (("url", "https://elsewhere.example/app.deb"),
@@ -94,7 +91,7 @@ class DependencyUpdaterTest(unittest.TestCase):
             root = Path(directory)
             (root / "dependencies").mkdir()
             (root / "dependencies/update-policy.json").write_text(json.dumps(
-                {"applications": ["zen-browser"]}))
+                {"applications": ["zen-browser"], "mirrors": ["taiko-editor"]}))
             path = root / "dependencies/mirrors.json"
             frozen = {"version": "fixed", "url": "https://nixos.mewo.eu.org/bongo.tar.xz",
                       "hash": "sha256-example"}
@@ -127,7 +124,7 @@ class DependencyUpdaterTest(unittest.TestCase):
         fetched = json.dumps({"rev": "b" * 40, "hash": "sha256-example"})
         with patch.object(updater, "urlopen", return_value=response), \
              patch.object(updater.subprocess, "check_output", side_effect=[refs, fetched]) as command:
-            result = updater.update_blender({"version": "1.0.0", "rev": "a" * 40})
+            result = updater.update_blender({})
         self.assertEqual(result["version"], "1.0.3")
         self.assertEqual(result["rev"], "b" * 40)
         self.assertEqual(result["hash"], "sha256-example")
@@ -141,65 +138,6 @@ class DependencyUpdaterTest(unittest.TestCase):
                           return_value=f"{'b' * 40}\trefs/tags/v1.0.3\n") as command:
             self.assertEqual(updater.update_blender(previous), previous)
         self.assertEqual(command.call_count, 1)
-
-    def test_lanzaboote_pins_peeled_release_revision_and_nar_hash(self):
-        response = io.BytesIO(json.dumps({"tag_name": "v1.2.0", "prerelease": False}).encode())
-        refs = f"{'a' * 40}\trefs/tags/v1.2.0\n{'b' * 40}\trefs/tags/v1.2.0^{{}}\n"
-        fetched = json.dumps({"hash": "sha256-tree", "locked": {"rev": "b" * 40}})
-        with patch.object(updater, "urlopen", return_value=response), \
-             patch.object(updater.subprocess, "check_output", side_effect=[refs, fetched]) as command:
-            result = updater.update_lanzaboote({"version": "1.1.0", "rev": "c" * 40})
-        self.assertEqual(result, {"version": "1.2.0", "owner": "nix-community", "repo": "lanzaboote",
-                                  "rev": "b" * 40, "narHash": "sha256-tree"})
-        self.assertEqual(command.call_args_list[1].args[0][:3], ["nix", "flake", "prefetch"])
-
-    def test_lanzaboote_rejects_prereleases_and_mismatched_prefetch(self):
-        response = io.BytesIO(json.dumps({"tag_name": "v1.3.0", "prerelease": True}).encode())
-        with patch.object(updater, "urlopen", return_value=response), self.assertRaises(ValueError):
-            updater.update_lanzaboote({})
-        response = io.BytesIO(json.dumps({"tag_name": "v1.2.0"}).encode())
-        refs = f"{'b' * 40}\trefs/tags/v1.2.0\n"
-        fetched = json.dumps({"hash": "sha256-tree", "locked": {"rev": "d" * 40}})
-        with patch.object(updater, "urlopen", return_value=response), \
-             patch.object(updater.subprocess, "check_output", side_effect=[refs, fetched]), \
-             self.assertRaises(ValueError):
-            updater.update_lanzaboote({})
-
-    def test_lanzaboote_unchanged_release_does_not_prefetch(self):
-        response = io.BytesIO(json.dumps({"tag_name": "v1.2.0"}).encode())
-        previous = {"version": "1.2.0", "rev": "b" * 40, "narHash": "sha256-tree"}
-        with patch.object(updater, "urlopen", return_value=response), \
-             patch.object(updater.subprocess, "check_output",
-                          return_value=f"{'b' * 40}\trefs/tags/v1.2.0\n") as command:
-            self.assertIs(updater.update_lanzaboote(previous), previous)
-        self.assertEqual(command.call_count, 1)
-
-    def interval_root(self, directory, published):
-        root = Path(directory)
-        (root / "dependencies").mkdir()
-        (root / "dependencies/update-policy.json").write_text(json.dumps({"rebuild-interval-days": {"lanzaboote": 30}}))
-        (root / "dependencies/mirrors.json").write_text(json.dumps({"lanzaboote": {"published": published}}))
-        return root
-
-    def test_rebuild_interval_counts_from_publication_and_can_be_waived(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = self.interval_root(directory, "2026-12-05")
-            due = self.rebuild_not_due
-            with patch.object(updater, "ROOT", root), patch.dict(updater.os.environ, {"IGNORE_REBUILD_INTERVAL": ""}):
-                self.assertEqual(due("lanzaboote", date(2026, 12, 6)), date(2027, 1, 4))
-                self.assertIsNone(due("lanzaboote", date(2027, 1, 4)))
-                self.assertIsNone(due("taiko-editor", date(2026, 12, 6)))
-                with patch.dict(updater.os.environ, {"IGNORE_REBUILD_INTERVAL": "true"}):
-                    self.assertIsNone(due("lanzaboote", date(2026, 12, 6)))
-
-    def test_lanzaboote_release_waits_for_the_rebuild_interval_without_network(self):
-        previous = {"version": "1.2.0", "rev": "b" * 40, "narHash": "sha256-tree"}
-        with patch.object(updater, "rebuild_not_due", return_value=date(2027, 1, 4)), \
-             patch.object(updater, "urlopen") as network, \
-             patch.object(updater.subprocess, "check_output") as command:
-            self.assertIs(updater.update_lanzaboote(previous), previous)
-        network.assert_not_called()
-        command.assert_not_called()
 
     def windows_release(self, repo, version):
         names = {"restic/restic": f"restic_{version}_windows_amd64.zip",
@@ -223,9 +161,10 @@ class DependencyUpdaterTest(unittest.TestCase):
             return io.BytesIO(json.dumps(self.windows_release(repo, tag)).encode())
 
         previous = {"age": {"version": "1.3.2", "url": "kept", "sha256": "d" * 64}}
-        with patch.object(updater, "nixpkgs_version", side_effect=lambda name: versions[name]), \
+        with patch.object(updater, "nixpkgs_versions", return_value=versions) as batch_eval, \
              patch.object(updater, "urlopen", side_effect=fake_urlopen):
             pins = updater.update_windows_backup_tools(previous)
+        batch_eval.assert_called_once()
         self.assertEqual(pins["age"], previous["age"])
         self.assertNotIn("FiloSottile/age", requested)
         self.assertEqual(pins["restic"]["sha256"], "e" * 64)
@@ -233,9 +172,10 @@ class DependencyUpdaterTest(unittest.TestCase):
                          "https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.amd64.exe")
 
     def test_windows_tools_require_a_published_digest(self):
+        versions = {"restic": "0.20.0", "rclone": "1.76.0", "sops": "3.13.3", "age": "1.3.2"}
         release = self.windows_release("restic/restic", "0.20.0")
         release["assets"][0]["digest"] = None
-        with patch.object(updater, "nixpkgs_version", return_value="0.20.0"), \
+        with patch.object(updater, "nixpkgs_versions", return_value=versions), \
              patch.object(updater, "urlopen", return_value=io.BytesIO(json.dumps(release).encode())), \
              self.assertRaises(ValueError):
             updater.update_windows_backup_tools({})
@@ -281,11 +221,11 @@ class GitHubReleaseTest(unittest.TestCase):
         self.assertEqual(result["hash"], self.source_hash)
         prefetch.assert_not_called()
 
-    def test_concord_constant_asset_name_and_unprefixed_tag(self):
-        self.spec = {"repo": "chojs23/concord", "asset": "concord-x86_64-unknown-linux-gnu.tar.xz"}
+    def test_constant_asset_name_and_unprefixed_tag(self):
+        self.spec = {"repo": "example/tool", "asset": "tool-x86_64-unknown-linux-gnu.tar.xz"}
         self.release["tag_name"] = "2.7.0"
         self.release["assets"] = [{"name": self.spec["asset"], "state": "uploaded",
-                                   "browser_download_url": "https://github.com/chojs23/concord/releases/download/2.7.0/" + self.spec["asset"],
+                                   "browser_download_url": "https://github.com/example/tool/releases/download/2.7.0/" + self.spec["asset"],
                                    "digest": "sha256:" + "0" * 64}]
         self.assertEqual(self.update()["version"], "2.7.0")
 
@@ -337,5 +277,6 @@ class GitHubReleaseTest(unittest.TestCase):
         api_request = request.call_args.args[0]
         self.assertEqual(api_request.full_url, "https://api.github.com/repos/tosuapp/tosu/releases/latest")
         self.assertEqual(api_request.get_header("Authorization"), "Bearer test-token")
+
 
 unittest.main()

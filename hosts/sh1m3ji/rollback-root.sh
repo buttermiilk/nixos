@@ -26,7 +26,6 @@ for user_home in /btrfs_tmp/home/*; do
     "$user_home/.cargo/registry/src"
     "$user_home/.cargo/git/db"
     "$user_home/.cargo/git/checkouts"
-    "$user_home/Documents/osu-lazer/cache"
     "$user_home"/.var/app/*/cache
   )
 done

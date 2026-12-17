@@ -2,6 +2,7 @@
 set -euo pipefail
 
 : "${SH1M3JI_DEFAULT_SECRETS_FILE:?}"
+: "${SH1M3JI_BACKUP_SECRETS_FILE:?}"
 : "${SH1M3JI_RESTIC_REPOSITORY:?}"
 : "${SH1M3JI_RESTIC_HOSTNAME:?}"
 : "${SH1M3JI_RCLONE_PROGRAM:?}"
@@ -217,25 +218,27 @@ if ! $dry_run; then
       echo "restore: encrypted SSH/GnuPG key archive could not be extracted" >&2
       exit 1
     fi
-
-    gpg_private_keys=("$target"/home/rin/.gnupg/private-keys-v1.d/*.key)
-    if [[ ! -e "${gpg_private_keys[0]}" || ! -s "$target/home/rin/.ssh/id_ed25519" ]]; then
-      echo "restore: encrypted key archive is missing GnuPG or SSH private keys" >&2
-      exit 1
-    fi
-
-    find "$target/home/rin/.gnupg" \
-      \( -type f \( -name '*.lock' -o -name '.#*' \) -o -type s \) \
-      -delete || exit 1
-    chown -R --reference="$target/home/rin" \
-      "$target/home/rin/.gnupg" "$target/home/rin/.ssh" || exit 1
-    chmod 0700 "$target/home/rin/.gnupg" "$target/home/rin/.ssh" || exit 1
-
-    echo "restore: SSH and GnuPG key stores recovered from encrypted key archive"
+    key_source="encrypted key archive"
   else
-    echo "restore: required encrypted SSH/GnuPG key archive is missing" >&2
+    key_source="restored snapshot"
+  fi
+
+  shopt -s nullglob
+  gpg_private_keys=("$target"/home/rin/.gnupg/private-keys-v1.d/*.key)
+  shopt -u nullglob
+  if [[ ${#gpg_private_keys[@]} -eq 0 || ! -s "$target/home/rin/.ssh/id_ed25519" ]]; then
+    echo "restore: missing GnuPG or SSH private keys in $key_source" >&2
     exit 1
   fi
+
+  find "$target/home/rin/.gnupg" \
+    \( -type f \( -name '*.lock' -o -name '.#*' \) -o -type s \) \
+    -delete || exit 1
+  chown -R --reference="$target/home/rin" \
+    "$target/home/rin/.gnupg" "$target/home/rin/.ssh" || exit 1
+  chmod 0700 "$target/home/rin/.gnupg" "$target/home/rin/.ssh" || exit 1
+
+  echo "restore: SSH and GnuPG key stores verified ($key_source)"
 fi
 
 # Portable items: take a Windows copy when it is newer than this snapshot.

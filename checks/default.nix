@@ -3,7 +3,6 @@
   manifest,
   host,
   windowsState,
-  quickrestoreScript,
 }:
 
 {
@@ -22,12 +21,6 @@
     inherit (pkgs) lib;
     backup = host.config.home-manager.users.rin.services.restic.backups.gdrive;
   };
-  lanzaboote-publisher =
-    pkgs.runCommand "lanzaboote-publisher-check" { nativeBuildInputs = [ pkgs.python3 ]; }
-      ''
-        python ${./lanzaboote-publisher.py} ${../dependencies/publish-lanzaboote.py}
-        touch "$out"
-      '';
   # The committed Windows desired state matches what Nix derives from the host.
   windows-desired-state = pkgs.runCommand "windows-desired-state-check" { } ''
     if ! diff -u ${../windows/sh1m3ji/state/desired-state.json} ${windowsState}; then
@@ -77,25 +70,4 @@
           ${../home/rin/modules/desktop/eco-mode.sh}
         touch "$out"
       '';
-  quickrestore =
-    pkgs.runCommand "quickrestore-check"
-      {
-        nativeBuildInputs = [ pkgs.python3 ];
-      }
-      ''
-        python ${./quickrestore.py} \
-          ${../tools/quickrestore} \
-          ${../dependencies/upstream.json} \
-          ${../secrets/secrets.yaml} \
-          ${quickrestoreScript}
-        touch "$out"
-      '';
-}
-# Exercise the CI-built Lanzaboote download before its pin is committed.
-// pkgs.lib.optionalAttrs (pkgs ? lzbt) {
-  lanzaboote-package = pkgs.runCommand "lanzaboote-package-check" { } ''
-    ${pkgs.lib.getExe pkgs.lzbt} --help >/dev/null
-    test -s ${pkgs.lzbt}/share/lanzaboote/lanzaboote_stub.efi
-    touch "$out"
-  '';
 }

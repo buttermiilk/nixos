@@ -73,10 +73,6 @@ in
     };
 
     restic-backups-gdrive = {
-      Unit = {
-        Requires = [ "rclone-config.service" ];
-        After = [ "rclone-config.service" ];
-      };
       Service = {
         RuntimeDirectoryMode = "0700";
         UMask = "0077";

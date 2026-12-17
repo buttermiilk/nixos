@@ -9,7 +9,6 @@
         [
           "rin/github-pat"
           "rin/modelapi-key"
-          "rin/anymodel-key"
           "rin/google-drive-token"
           "rin/google-drive-client-id"
           "rin/google-drive-client-secret"

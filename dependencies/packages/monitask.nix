@@ -24,8 +24,8 @@
   libxrandr,
   libxrender,
   libxscrnsaver,
+  makeBinaryWrapper,
   makeDesktopItem,
-  makeWrapper,
   openssl,
   stdenv,
   xdg-utils,
@@ -75,10 +75,12 @@ stdenv.mkDerivation {
     inherit (source) url hash;
   };
 
+  sourceRoot = ".";
+
   nativeBuildInputs = [
     autoPatchelfHook
     dpkg
-    makeWrapper
+    makeBinaryWrapper
   ];
 
   buildInputs = [
@@ -86,6 +88,8 @@ stdenv.mkDerivation {
     stdenv.cc.cc.lib
     zlib
   ];
+
+  dontBuild = true;
 
   unpackPhase = ''
     runHook preUnpack
@@ -98,6 +102,7 @@ stdenv.mkDerivation {
 
     mkdir -p "$out/opt" "$out/bin"
     cp -r opt/monitask "$out/opt/monitask"
+    # Optional LTTng tracepoint provider pulls liblttng-ust; unused at runtime.
     rm "$out/opt/monitask/libcoreclrtraceptprovider.so"
 
     install -Dm644 usr/share/icons/mt_znak.svg \

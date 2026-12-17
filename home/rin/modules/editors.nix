@@ -16,6 +16,11 @@
       "nix"
       "astro"
       "toml"
+      "php"
+      "dockerfile"
+      "docker-compose"
+      "gdscript"
+      "csharp"
       "discord-presence"
     ];
     userSettings = {

@@ -52,6 +52,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%SystemDrive%\RinSetup\
 - **Declared settings** are checked at every sign-in and daily at 12:30. A notification only appears when something had drifted and was put back.
 - **BitLocker** is turned on automatically at first sign-in (`manage-bde -status C:` should show `Fully Encrypted` with protection `On`). Its recovery key is shown once and saved encrypted.
 - **The clock** can be 7 hours off until Windows syncs it online. NixOS keeps the hardware clock in UTC, while Windows reads it as local time.
+- **Desktop feel** starts automatically at sign-in (`AltSnap` for `Super+LeftDrag`/`Super+RightDrag`, `AutoHotkey v2` for `Super+Q`/`Super+F`/`Super+Return`/`Super+Shift+Return`/`Super+D`, `Flow Launcher`, Brick Red `#D13438` accent, top left-aligned single-monitor taskbar, and a `1024×1080` Virtual Display Driver at `(1920, 0)` with cursor clamped to the primary monitor; toggle clamp with `Super+Alt+M`).
 - This comes with a FLARE-VM lab. `C:\Program Files\RinSetup\Lab\New-LabVm.ps1`, see [NOTES.md](NOTES.md#flare-vm-lab) if you're interested.
 
 ## Going back

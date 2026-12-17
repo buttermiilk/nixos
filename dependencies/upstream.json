@@ -10,11 +10,6 @@
     "rev": "2cea8d566dde07fbac28a61d698909d69724e853",
     "hash": "sha256-pYeByO4Oi5eyynsJhGVd1vBWXHvhGn+Y5LGit6Kazlw="
   },
-  "concord-client": {
-    "version": "2.7.4",
-    "url": "https://github.com/chojs23/concord/releases/download/v2.7.4/concord-x86_64-unknown-linux-gnu.tar.xz",
-    "hash": "sha256-OXZsRWItuWBU/A4OYNf4pvSlt9U3oIuLGUNZ+41ukYs="
-  },
   "discord-phoenix": {
     "version": "2.0.100825",
     "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.100825/full.distro",
@@ -30,13 +25,6 @@
     "version": "4.27.0",
     "url": "https://github.com/tosuapp/tosu/releases/download/v4.27.0/tosu-linux-v4.27.0.zip",
     "hash": "sha256-JgQe24i/FrVvxRzay0TAeYVvEUBVXJ3IJhupAUHBrGc="
-  },
-  "lanzaboote": {
-    "version": "1.2.0",
-    "owner": "nix-community",
-    "repo": "lanzaboote",
-    "rev": "c1c5edd31802d181c8aa2c71588995d93425d650",
-    "narHash": "sha256-sr4Kfp6yaXUeyKL6n0Y8/ElcR3momIRC20HFc+LF22s="
   },
   "windows-backup-tools": {
     "restic": {
