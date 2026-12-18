@@ -191,11 +191,11 @@
     "pulsar-mouse-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1797528989,
-        "narHash": "sha256-sKZJ+IC3Xj9O1kgU8Nlqb/FWORtMjikF5CXSQXX7/Rg=",
+        "lastModified": 1797605669,
+        "narHash": "sha256-/rGcxklITY9k/tkCelU6mKfIa4CbhgMx+0Gv1PwacIw=",
         "owner": "packerlschupfer",
         "repo": "pulsar-mouse-linux",
-        "rev": "eceac1a139f87c7d53c5851345fbf011a54b5dfb",
+        "rev": "32c30420c13753dd0c124182487047ab657ed5d8",
         "type": "github"
       },
       "original": {
@@ -268,11 +268,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797297913,
-        "narHash": "sha256-ZGPSamuinjc4Yjn+0Ai1LQ4h8jsZdImJJ9UvVilYiLo=",
+        "lastModified": 1797605202,
+        "narHash": "sha256-N9EsT9fDfc4i9XtcPgtedXXsgvvCHXayUJEZDqlxlEQ=",
         "owner": "0xc000022070",
         "repo": "zen-browser-flake",
-        "rev": "e249e8772f90aaa8b0d7ee44e34ac06ff7c16c95",
+        "rev": "2e27449e3ca1550adde849956ac91284d6c13a1b",
         "type": "github"
       },
       "original": {
