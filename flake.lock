@@ -191,11 +191,11 @@
     "pulsar-mouse-linux": {
       "flake": false,
       "locked": {
-        "lastModified": 1797605669,
-        "narHash": "sha256-/rGcxklITY9k/tkCelU6mKfIa4CbhgMx+0Gv1PwacIw=",
+        "lastModified": 1797809675,
+        "narHash": "sha256-bI5RnKOK61F2+HYBQzyog84SjXBtJHpUsKsGg54Trcg=",
         "owner": "packerlschupfer",
         "repo": "pulsar-mouse-linux",
-        "rev": "32c30420c13753dd0c124182487047ab657ed5d8",
+        "rev": "7c7198d4b419eddbb7fef17ce00a9910d9a4998a",
         "type": "github"
       },
       "original": {
