@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797762706,
-        "narHash": "sha256-xYV1zgeMLPl0U1Z33ULw0r85KddZFkB+qNfWvgpXj/s=",
+        "lastModified": 1797855430,
+        "narHash": "sha256-r33UUCe4DxpBrrFwFYidkO192IoEoDFATIN3OyZ/4TY=",
         "owner": "ipeglin",
         "repo": "artcraft-nix",
-        "rev": "cdc9d78aa62166409d796e91b7e85f6e84b93c60",
+        "rev": "e6503f31dec5b7689e58d5c9fc1311bc857f6373",
         "type": "github"
       },
       "original": {
